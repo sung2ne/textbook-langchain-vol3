@@ -1,6 +1,6 @@
 # 소설처럼 읽는 LangChain과 생성형 AI 3권 - 실습 코드
 
-[위키독스 교재](https://wikidocs.net/book/18965)의 실습 코드 저장소입니다.
+[iBetter Books 교재](https://text.ibetter.kr/langchain-vol3)의 실습 코드 저장소입니다.
 
 에이전트, 도구, LangGraph를 활용한 멀티 에이전트 시스템 구축 과정으로, ReAct 패턴부터 복잡한 멀티 에이전트 협업까지 단계별로 학습합니다.
 
@@ -150,4 +150,4 @@ uvicorn main:app --reload
 
 ## 라이선스
 
-이 저장소는 [소설처럼 읽는 LangChain과 생성형 AI 3권](https://wikidocs.net/book/18965) 교재의 실습 코드입니다.
+이 저장소는 [소설처럼 읽는 LangChain과 생성형 AI 3권](https://text.ibetter.kr/langchain-vol3) 교재의 실습 코드입니다.
