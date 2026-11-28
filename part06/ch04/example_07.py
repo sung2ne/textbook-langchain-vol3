@@ -1,9 +1,10 @@
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 from typing import TypedDict, List, Annotated, Dict, Any, Optional
-from operator import add
+from operator import add, or_
 from datetime import datetime
 from enum import Enum
+import uuid
 
 
 class CommunicationType(str, Enum):
@@ -25,9 +26,9 @@ class CommunicationMessage(TypedDict):
 
 
 class CommunicationState(TypedDict):
-    # 메시지 관리
-    message_queue: List[CommunicationMessage]
-    delivered: Dict[str, List[str]]  # receiver -> [message_ids]
+    # 메시지 관리 (워커들이 같은 단계에서 함께 쓰므로 reducer로 합친다)
+    message_queue: Annotated[List[CommunicationMessage], add]
+    delivered: Annotated[Dict[str, List[str]], or_]  # receiver -> [message_ids], 딕셔너리 병합
 
     # 에이전트 상태
     agents: List[str]
@@ -49,7 +50,7 @@ def create_comm_message(
     **metadata
 ) -> CommunicationMessage:
     return {
-        "id": f"msg_{datetime.now().strftime('%H%M%S%f')[:10]}",
+        "id": f"msg_{uuid.uuid4().hex[:8]}",
         "type": msg_type.value,
         "sender": sender,
         "receivers": receivers,
@@ -73,7 +74,7 @@ def coordinator(state: CommunicationState) -> dict:
     )
 
     return {
-        "message_queue": state["message_queue"] + [broadcast],
+        "message_queue": [broadcast],
         "results": ["[코디네이터] 작업 배포 완료"]
     }
 
@@ -103,7 +104,7 @@ def create_worker(agent_name: str):
                 )
 
                 return {
-                    "message_queue": queue + [response],
+                    "message_queue": [response],  # 새 메시지만 반환 (add가 이어 붙임)
                     "delivered": delivered,
                     "results": [f"[{agent_name}] 작업 수행 완료"]
                 }
@@ -154,7 +155,7 @@ graph.add_node("finalizer", finalizer)
 # 연결
 graph.set_entry_point("coordinator")
 
-# 코디네이터 → 모든 워커 (병렬 시뮬레이션)
+# 코디네이터 → 모든 워커 (같은 단계에서 동시에 실행)
 for agent in agents:
     graph.add_edge("coordinator", agent)
 

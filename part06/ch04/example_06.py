@@ -2,6 +2,7 @@ from langgraph.graph import StateGraph, END
 from typing import TypedDict, List, Annotated, Dict, Any, Optional
 from operator import add
 from enum import Enum
+import uuid
 
 
 class MessageType(str, Enum):
@@ -35,7 +36,7 @@ def create_message(
     in_reply_to: Optional[str] = None
 ) -> ProtocolMessage:
     return {
-        "msg_id": f"msg_{len(str(payload))}_{sender}",
+        "msg_id": f"msg_{uuid.uuid4().hex[:8]}",  # 메시지마다 고유한 ID
         "msg_type": msg_type,
         "sender": sender,
         "receiver": receiver,

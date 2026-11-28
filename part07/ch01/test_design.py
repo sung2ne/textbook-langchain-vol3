@@ -31,7 +31,7 @@ def hello():
 class MyClass:
     pass
 '''
-    result = parse_code(code, "python")
+    result = parse_code.invoke({"code": code, "language": "python"})
 
     assert len(result["functions"]) == 1
     assert len(result["classes"]) == 1
@@ -45,7 +45,7 @@ def test_vulnerability_scan():
 user_input = input()
 result = eval(user_input)  # 위험!
 '''
-    vulnerabilities = scan_vulnerabilities(code, "python")
+    vulnerabilities = scan_vulnerabilities.invoke({"code": code, "language": "python"})
 
     assert len(vulnerabilities) > 0
     assert any(v["pattern"] == "eval(" for v in vulnerabilities)

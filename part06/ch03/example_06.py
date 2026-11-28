@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph, END
-from typing import TypedDict, List, Annotated
+from typing import TypedDict, List, Dict, Annotated
 from operator import add
 import random
 
@@ -34,7 +34,7 @@ def idea_generator(agent_id: str, specialty: str):
             ],
             "business": [
                 f"구독 기반 {topic} 모델",
-                f"B2B {topic} 서비스",
+                f"B2B {topic} 제휴",
                 f"프리미엄 {topic} 패키지"
             ]
         }

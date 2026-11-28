@@ -57,6 +57,9 @@ class ValidatedAgent:
 
             answer = self.fix(question, answer, errors)
             print(f"📝 수정: {answer[:100]}...")
+        else:
+            # 반복을 다 쓰고 끝나면 마지막으로 고친 답을 한 번 더 검증
+            errors = self.validate(answer)
 
         return {
             "answer": answer,

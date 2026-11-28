@@ -48,9 +48,9 @@ def handle_unknown_error(state: State) -> dict:
     }
 
 
-def route_error(state: State) -> Literal["retry", "recover_conn", "recover_timeout", "unknown"]:
+def route_error(state: State) -> Literal["done", "recover_conn", "recover_timeout", "unknown"]:
     if not state.get("error"):
-        return "retry"
+        return "done"
 
     error = state["error"]
     if "ValueError" in error:
@@ -59,12 +59,6 @@ def route_error(state: State) -> Literal["retry", "recover_conn", "recover_timeo
         return "recover_timeout"
 
     return "unknown"
-
-
-def check_success(state: State) -> Literal["done", "error"]:
-    if state.get("result") and "성공" in state["result"]:
-        return "done"
-    return "error"
 
 
 graph = StateGraph(State)
@@ -76,18 +70,12 @@ graph.add_node("unknown", handle_unknown_error)
 
 graph.set_entry_point("execute")
 
-graph.add_conditional_edges(
-    "execute",
-    check_success,
-    {"done": END, "error": "route"}
-)
-
-# 가상의 route 노드 대신 execute 후 직접 라우팅
+# execute 후 한 번에 라우팅: 에러가 없으면 종료, 있으면 종류별 복구
 graph.add_conditional_edges(
     "execute",
     route_error,
     {
-        "retry": END,
+        "done": END,
         "recover_conn": "recover_conn",
         "recover_timeout": "recover_timeout",
         "unknown": "unknown"

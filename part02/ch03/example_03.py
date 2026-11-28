@@ -1,5 +1,5 @@
 import csv
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 
 @tool
@@ -82,7 +82,7 @@ def write_csv(file_path: str, data: str) -> str:
 
     Args:
         file_path: 저장할 파일 경로
-        data: JSON 형식 데이터 (리스트 of 딕셔너리)
+        data: JSON 형식 데이터 (딕셔너리의 리스트, 예: [{"name": "A"}, {"name": "B"}])
     """
     import json
 
@@ -90,7 +90,7 @@ def write_csv(file_path: str, data: str) -> str:
         rows = json.loads(data)
 
         if not rows or not isinstance(rows, list):
-            return "유효한 데이터가 없습니다. 예: [{'name': 'A'}, {'name': 'B'}]"
+            return '유효한 데이터가 없습니다. 예: [{"name": "A"}, {"name": "B"}]'
 
         with open(file_path, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=rows[0].keys())
@@ -100,6 +100,7 @@ def write_csv(file_path: str, data: str) -> str:
         return f"CSV 저장 완료: {file_path} ({len(rows)}개 행)"
 
     except json.JSONDecodeError:
-        return "JSON 파싱 오류. 올바른 형식: [{'key': 'value'}, ...]"
+        # JSON은 큰따옴표만 쓴다. 파이썬식 작은따옴표({'key': 'value'})는 파싱 오류가 난다
+        return 'JSON 파싱 오류. 올바른 형식: [{"key": "value"}, ...]'
     except Exception as e:
         return f"CSV 쓰기 오류: {e}"
