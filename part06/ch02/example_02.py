@@ -19,6 +19,7 @@ def create_hierarchy() -> List[Dict[str, Any]]:
             "name": "CEO",
             "routes": {
                 "기술": "CTO",
+                "인프라": "CTO",
                 "비즈니스": "COO",
                 "default": "COO"
             }

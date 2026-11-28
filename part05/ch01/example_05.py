@@ -19,7 +19,8 @@ graph.set_entry_point("process")
 graph.add_edge("process", END)
 
 # SQLite 체크포인터 (영구 저장)
-conn = sqlite3.connect("checkpoints.db")
+# langgraph가 체크포인트를 다른 스레드에서 저장하므로 check_same_thread=False가 필요하다
+conn = sqlite3.connect("checkpoints.db", check_same_thread=False)
 memory = SqliteSaver(conn)
 
 app = graph.compile(checkpointer=memory)
@@ -30,7 +31,7 @@ config = {"configurable": {"thread_id": "persistent-thread"}}
 result = app.invoke({"data": "hello", "processed": False}, config)
 print(result)
 
-# 프로그램 재시작 후에도 상태 유지
+# 상태는 checkpoints.db 파일에 남으므로 프로그램을 재시작한 뒤에도 읽을 수 있다
 state = app.get_state(config)
 print(f"저장된 상태: {state.values}")
 

@@ -1,4 +1,5 @@
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, START, END
+from langgraph.types import Send
 from typing import TypedDict, List, Annotated
 from operator import add
 
@@ -9,13 +10,19 @@ class State(TypedDict):
     reduced_result: str
 
 
-def map_items(state: State) -> dict:
-    """각 항목 처리 (Map)"""
-    results = []
-    for item in state["items"]:
-        # 각 항목을 대문자로 변환
-        results.append(item.upper())
-    return {"mapped_results": results}
+class ItemState(TypedDict):
+    item: str
+
+
+def distribute(state: State) -> list:
+    """항목마다 map 노드 실행을 하나씩 만든다"""
+    return [Send("map", {"item": item}) for item in state["items"]]
+
+
+def map_item(state: ItemState) -> dict:
+    """항목 하나 처리 (Map)"""
+    # 각 항목을 대문자로 변환
+    return {"mapped_results": [state["item"].upper()]}
 
 
 def reduce_results(state: State) -> dict:
@@ -26,10 +33,10 @@ def reduce_results(state: State) -> dict:
 
 graph = StateGraph(State)
 
-graph.add_node("map", map_items)
+graph.add_node("map", map_item)
 graph.add_node("reduce", reduce_results)
 
-graph.set_entry_point("map")
+graph.add_conditional_edges(START, distribute, ["map"])
 graph.add_edge("map", "reduce")
 graph.add_edge("reduce", END)
 

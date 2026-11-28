@@ -1,8 +1,8 @@
 class ReviewerNode:
     """분석 결과를 종합하고 점수를 매기는 노드"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
 
     def __call__(self, state: ReviewState) -> Dict:
         """분석 결과 종합 및 점수 산정"""

@@ -1,4 +1,5 @@
-from langchain.callbacks.base import BaseCallbackHandler
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_classic.agents import AgentExecutor
 from typing import Any, Dict, List
 import json
 
@@ -54,17 +55,16 @@ class DetailedCallbackHandler(BaseCallbackHandler):
         return self.steps
 
 
-# 사용
+# 사용 (콜백은 invoke의 config로 넘김, Ch 02 「콜백으로 모니터링」)
 callback = DetailedCallbackHandler()
 
 executor = AgentExecutor(
     agent=agent,
     tools=tools,
-    callbacks=[callback],
     verbose=False
 )
 
-result = executor.invoke({"input": "현재 시간은?"})
+result = executor.invoke({"input": "현재 시간은?"}, config={"callbacks": [callback]})
 
 # 요약 출력
 print("\n=== 실행 요약 ===")

@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import List
+from pydantic import BaseModel, Field, field_validator, ValidationError
+from typing import List, Type
 
 
 class ValidatedOutput(BaseModel):
@@ -38,7 +38,7 @@ class ValidatingAgent:
 
         for attempt in range(self.max_retries):
             prompt = self._build_prompt(question, schema, validation_errors)
-            response = self.llm.invoke(prompt).strip()
+            response = self.llm.invoke(prompt, format=schema).strip()
 
             try:
                 data = self._extract_json(response)
