@@ -1,67 +1,67 @@
-import random
-from typing import Dict
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class CanaryDeployment:
-    """카나리 배포 관리"""
+class Settings(BaseSettings):
+    """애플리케이션 설정"""
 
-    def __init__(self):
-        self.stable_version = "v1.0"
-        self.canary_version = None
-        self.canary_weight = 0  # 카나리로 보내는 트래픽 비율 (%)
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"  # .env에 있는 다른 키(LANGSMITH_API_KEY 등)는 무시
+    )
 
-    def deploy_canary(self, version: str, initial_weight: int = 5):
-        """카나리 배포"""
+    # API 키
+    openai_api_key: str
 
-        self.canary_version = version
-        self.canary_weight = initial_weight
+    # 서버 설정
+    host: str = "0.0.0.0"
+    port: int = 8000
+    workers: int = 4
 
-    def route_request(self) -> str:
-        """요청 라우팅"""
+    # 데이터베이스
+    redis_url: str = "redis://localhost:6379"
 
-        if self.canary_version and random.randint(1, 100) <= self.canary_weight:
-            return self.canary_version
+    # 에이전트 설정 (모델 ID는 PART 07과 같은 OPENAI_MODEL 환경 변수에서 읽는다)
+    default_model: str = Field("gpt-6-luna", validation_alias="OPENAI_MODEL")
+    max_tokens: int = 4000
 
-        return self.stable_version
+    # 제한
+    rate_limit_per_minute: int = 60
+    max_file_size: int = 100000
 
-    def increase_canary_traffic(self, increment: int = 10):
-        """카나리 트래픽 증가"""
-
-        self.canary_weight = min(100, self.canary_weight + increment)
-
-    def promote_canary(self):
-        """카나리를 안정 버전으로 승격"""
-
-        if self.canary_version:
-            self.stable_version = self.canary_version
-            self.canary_version = None
-            self.canary_weight = 0
-
-    def rollback_canary(self):
-        """카나리 롤백"""
-
-        self.canary_version = None
-        self.canary_weight = 0
-
-    def get_metrics(self) -> Dict:
-        """배포 메트릭"""
-
-        return {
-            "stable_version": self.stable_version,
-            "canary_version": self.canary_version,
-            "canary_weight": self.canary_weight
-        }
+    # 기능 플래그
+    enable_caching: bool = True
+    enable_streaming: bool = True
+    enable_human_review: bool = False
 
 
-# 카나리 배포 예시
-canary = CanaryDeployment()
+@lru_cache()
+def get_settings() -> Settings:
+    """설정 싱글톤"""
+    return Settings()
 
-# 1. 카나리 배포 (5% 트래픽)
-canary.deploy_canary("v1.1", initial_weight=5)
 
-# 2. 메트릭 확인 후 트래픽 증가
-# if metrics_ok:
-#     canary.increase_canary_traffic(10)  # 15%로 증가
+# 환경별 설정
+class DevelopmentSettings(Settings):
+    """개발 환경 설정"""
+    enable_human_review: bool = True
+    rate_limit_per_minute: int = 1000
 
-# 3. 문제 없으면 승격
-# canary.promote_canary()
+
+class ProductionSettings(Settings):
+    """프로덕션 환경 설정"""
+    workers: int = 8
+    enable_caching: bool = True
+
+
+def get_settings_for_env(env: str = "production") -> Settings:
+    """환경별 설정 반환"""
+    settings_map = {
+        "development": DevelopmentSettings,
+        "production": ProductionSettings
+    }
+    settings_class = settings_map.get(env, Settings)
+    return settings_class()

@@ -1,4 +1,4 @@
-from langchain.memory import ConversationSummaryMemory
+from langchain_classic.memory import ConversationSummaryMemory
 from langchain_ollama import OllamaLLM
 
 

@@ -1,4 +1,4 @@
-from langchain.tools import BaseTool, StructuredTool
+from langchain_core.tools import BaseTool, StructuredTool, tool
 from pydantic import BaseModel, Field
 from typing import Optional, Type
 
@@ -29,8 +29,8 @@ class CustomToolInput(BaseModel):
 
 
 class CustomTool(BaseTool):
-    name = "custom_search"
-    description = "커스텀 검색 도구"
+    name: str = "custom_search"  # BaseTool 필드를 덮어쓸 때는 타입 표기가 필요하다
+    description: str = "커스텀 검색 도구"
     args_schema: Type[BaseModel] = CustomToolInput
 
     def _run(self, query: str, limit: int = 10) -> str:

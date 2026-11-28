@@ -13,14 +13,18 @@ class ParallelPlanAgent:
 
     def create_plan_with_dependencies(self, question: str) -> list:
         """의존성 포함 계획 생성"""
+        tool_descriptions = "\n".join([f"- {t.name}: {t.description}" for t in self.tools])
         prompt = f"""질문을 해결하기 위한 계획을 세우세요.
 각 단계에 의존하는 이전 단계를 표시하세요.
+
+도구:
+{tool_descriptions}
 
 질문: {question}
 
 형식:
 1. [도구명] 설명 (의존: 없음)
-2. [도구명] 설명 (의존: 1)
+2. [도구명] 설명 (의존: 없음)
 3. [도구명] 설명 (의존: 1, 2)
 
 계획:"""
