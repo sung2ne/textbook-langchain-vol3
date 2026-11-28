@@ -27,7 +27,7 @@ class TimingCallbackHandler(BaseCallbackHandler):
 
 
 timing = TimingCallbackHandler()
-executor = AgentExecutor(agent=agent, tools=tools, callbacks=[timing])
+executor = AgentExecutor(agent=agent, tools=tools)
 
-result = executor.invoke({"input": "테스트"})
+result = executor.invoke({"input": "테스트"}, config={"callbacks": [timing]})
 print(timing.get_report())

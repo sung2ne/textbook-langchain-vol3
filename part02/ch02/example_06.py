@@ -1,6 +1,6 @@
 import requests
 import time
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 
 def retry_request(func, max_retries=3, delay=1):
@@ -29,4 +29,4 @@ def reliable_fetch(url: str) -> str:
     try:
         return _fetch()
     except Exception as e:
-        return f"요청 실패 (3회 재시도 후): {e}"
+        return f"요청 실패 (3회 시도 후): {e}"

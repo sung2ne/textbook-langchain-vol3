@@ -1,5 +1,5 @@
 from langchain_ollama import OllamaLLM
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 
 class ReflectionAgent:
@@ -112,7 +112,7 @@ class ReflectionAgent:
 
 
 # 사용
-llm = OllamaLLM(model="llama4")
+llm = OllamaLLM(model="llama3.2")
 agent = ReflectionAgent(llm)
 
 result = agent.run("머신러닝과 딥러닝의 차이점을 설명해주세요")

@@ -25,6 +25,7 @@ def detect_intent(state: AgentState) -> AgentState:
     return {"intent": intent}
 
 
+# 아래 네 노드는 라우팅만 보여 주려고 실제 도구 대신 고정 문자열을 돌려주는 자리 표시다.
 def use_calculator(state: AgentState) -> AgentState:
     return {"tool_result": "계산 결과: 42"}
 

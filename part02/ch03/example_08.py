@@ -1,7 +1,7 @@
-from langchain_ollama import OllamaLLM
-from langchain.agents import create_react_agent, AgentExecutor
-from langchain.tools import tool
-from langchain.prompts import PromptTemplate
+from langchain_ollama import ChatOllama
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.tools import tool
+from langchain_core.prompts import ChatPromptTemplate
 import os
 import json
 
@@ -52,28 +52,16 @@ def file_info(file_path: str) -> str:
 # 에이전트 설정
 tools = [read_text, write_text, list_files, file_info]
 
-PROMPT = """You are a file management assistant. Use the available tools to help with file operations. Respond in Korean.
+# 도구 호출 에이전트(Ch 01 「에이전트에 도구 연결」 참조)는
+# 인자가 둘인 write_text(file_path, content)도 부를 수 있다
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are a file management assistant. Use the available tools to help with file operations. Respond in Korean."),
+    ("human", "{input}"),
+    ("placeholder", "{agent_scratchpad}"),
+])
 
-Tools:
-{tools}
-
-Format:
-Question: the question
-Thought: your thinking
-Action: tool name from [{tool_names}]
-Action Input: input for the tool
-Observation: tool result
-... (repeat as needed)
-Thought: I have the answer
-Final Answer: your answer in Korean
-
-Question: {input}
-Thought: {agent_scratchpad}"""
-
-prompt = PromptTemplate.from_template(PROMPT)
-
-llm = OllamaLLM(model="llama4")
-agent = create_react_agent(llm, tools, prompt)
+llm = ChatOllama(model="llama3.2", temperature=0)
+agent = create_tool_calling_agent(llm, tools, prompt)
 executor = AgentExecutor(
     agent=agent,
     tools=tools,
