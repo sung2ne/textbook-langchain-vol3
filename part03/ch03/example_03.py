@@ -1,4 +1,4 @@
-from langchain.memory import ConversationBufferWindowMemory
+from langchain_classic.memory import ConversationBufferWindowMemory
 
 
 class WindowMemoryAgent:
@@ -40,7 +40,7 @@ class WindowMemoryAgent:
 # 사용
 agent = WindowMemoryAgent(llm, window_size=3)
 
-# 여러 대화 후 오래된 것은 잊어버림
+# 프롬프트에는 최근 3번의 주고받음(메시지 6개)만 들어간다 (chat_memory에는 전체 기록이 남음)
 for i in range(10):
     response = agent.chat(f"이것은 메시지 {i}입니다")
     print(f"[{i}] 응답: {response[:50]}...")
