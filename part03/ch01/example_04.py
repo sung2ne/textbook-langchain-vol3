@@ -21,7 +21,12 @@ class AdaptivePlanAgent:
 
 질문: {question}
 
-계획 (최대 5단계):"""
+계획을 다음 형식으로 작성하세요 (최대 5단계):
+1. [도구명] 도구에 넣을 입력
+2. [도구명] 도구에 넣을 입력
+도구가 필요 없는 단계는 [생각]으로 표시하세요.
+
+계획:"""
 
         response = self.llm.invoke(prompt)
         lines = [l.strip() for l in response.split("\n") if l.strip() and l.strip()[0].isdigit()]
@@ -40,7 +45,8 @@ class AdaptivePlanAgent:
                     tool_name = tool_match.group(1)
                     for tool in self.tools:
                         if tool.name == tool_name:
-                            result = tool.run(step)
+                            # 대괄호 뒤의 글을 도구 입력으로 쓴다
+                            result = tool.run(step.split("]", 1)[1].strip())
                             if "오류" in result or "실패" in result:
                                 failed.append(f"{step} -> {result}")
                             else:

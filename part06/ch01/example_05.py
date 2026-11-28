@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph, END
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, List, Annotated
 from operator import add
 

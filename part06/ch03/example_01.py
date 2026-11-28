@@ -22,6 +22,10 @@ def moderator(state: RoundRobinState) -> dict:
     next_speaker = (current + 1) % len(speakers)
     new_round = round_num + (1 if next_speaker == 0 else 0)
 
+    # 마지막 라운드가 끝났으면 차례 안내 없이 라운드만 넘긴다
+    if new_round > state["max_rounds"]:
+        return {"round": new_round}
+
     return {
         "current_speaker": next_speaker,
         "round": new_round,
@@ -46,11 +50,13 @@ def agent_c(state: RoundRobinState) -> dict:
 
 def conclude(state: RoundRobinState) -> dict:
     """결론 도출"""
-    return {"conclusion": f"토론 완료: {len(state['discussion'])}개 의견 수렴"}
+    # 사회자의 차례 안내는 빼고 에이전트 발언만 센다
+    opinions = [d for d in state["discussion"] if not d.startswith("[라운드")]
+    return {"conclusion": f"토론 완료: {len(opinions)}개 의견 수렴"}
 
 
 def route_speaker(state: RoundRobinState) -> str:
-    if state["round"] >= state["max_rounds"]:
+    if state["round"] > state["max_rounds"]:
         return "conclude"
 
     speakers = state["speakers"]
