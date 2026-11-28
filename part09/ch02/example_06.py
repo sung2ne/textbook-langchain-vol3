@@ -1,3 +1,7 @@
+from typing import List
+from langchain_core.tools import tool
+
+
 @tool
 def analyze_codebase(directory: str) -> str:
     """코드베이스를 분석합니다."""

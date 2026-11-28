@@ -1,3 +1,6 @@
+from typing import TypedDict, List, Dict
+
+
 class ContentState(TypedDict):
     topic: str
     research: List[str]
@@ -31,5 +34,5 @@ def optimize_seo(state: ContentState) -> dict:
 
 def format_for_platforms(state: ContentState) -> dict:
     """플랫폼별 포맷팅"""
-    # 블로그, 트위터, 링크드인 등
+    # 블로그, X(트위터), 링크드인 등
     pass

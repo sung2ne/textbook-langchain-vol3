@@ -1,4 +1,4 @@
-from langchain.agents import AgentExecutor
+from langchain_classic.agents import AgentExecutor
 
 executor = AgentExecutor(
     agent=agent,

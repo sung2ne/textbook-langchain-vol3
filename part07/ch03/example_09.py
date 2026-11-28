@@ -1,5 +1,6 @@
 import asyncio
 from typing import List, Dict
+from langgraph.graph import StateGraph, END
 
 
 class ParallelAnalysisWorkflow:

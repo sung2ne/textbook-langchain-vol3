@@ -47,6 +47,6 @@ code_files = [{
     "language": "python"
 }]
 
-# 실행 (API 키 필요)
+# 실행 (OpenAI API 키 필요)
 # report = run_code_review(code_files, "보안 및 코드 품질 검토")
 # print(report)

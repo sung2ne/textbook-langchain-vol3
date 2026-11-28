@@ -20,7 +20,8 @@ async def parallel_tool_execution(state: ParallelToolState) -> ParallelToolState
         tool_input = tool_call["input"]
 
         if tool_name in tool_map:
-            result = tool_map[tool_name].run(tool_input)
+            # ainvoke 를 await 해야 도구들이 동시에 실행된다(run 은 차례로 실행됨)
+            result = await tool_map[tool_name].ainvoke(tool_input)
             return f"{tool_name}: {result}"
         return f"{tool_name}: 도구를 찾을 수 없음"
 

@@ -1,4 +1,7 @@
 # 기본 구조
+from typing import TypedDict, List
+
+
 class ResearchState(TypedDict):
     query: str
     papers: List[dict]
