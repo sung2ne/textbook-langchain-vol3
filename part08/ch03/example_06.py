@@ -1,108 +1,77 @@
-from dataclasses import dataclass
-from enum import Enum
+from typing import Dict, List
 
 
-class TaskComplexity(str, Enum):
-    SIMPLE = "simple"
-    MEDIUM = "medium"
-    COMPLEX = "complex"
-
-
-@dataclass
-class ModelConfig:
-    """모델 설정"""
-    name: str
-    cost_per_1k_tokens: float
-    max_tokens: int
-    latency_ms: int  # 평균 응답 시간
-
-
-class ModelSelector:
-    """모델 선택기"""
+class PromptOptimizer:
+    """프롬프트 최적화"""
 
     def __init__(self):
-        self.models = {
-            "gpt-5": ModelConfig(
-                name="gpt-5",
-                cost_per_1k_tokens=0.01,
-                max_tokens=200000,
-                latency_ms=3000
-            ),
-            "gpt-4o": ModelConfig(
-                name="gpt-4o",
-                cost_per_1k_tokens=0.005,
-                max_tokens=128000,
-                latency_ms=1500
-            ),
-            "gpt-4o-mini": ModelConfig(
-                name="gpt-4o-mini",
-                cost_per_1k_tokens=0.00015,
-                max_tokens=128000,
-                latency_ms=500
-            ),
-            "claude-sonnet-4.5": ModelConfig(
-                name="claude-sonnet-4.5",
-                cost_per_1k_tokens=0.003,
-                max_tokens=200000,
-                latency_ms=1000
-            )
-        }
+        self.token_estimates = {}
 
-    def select_model(
+    def estimate_tokens(self, text: str) -> int:
+        """토큰 수 추정 (대략적)"""
+        # 영어: 약 4자당 1토큰 (OpenAI 도움말)
+        # 한국어: 여기서는 2자당 1토큰으로 어림한다 (실제로는 더 많다, 아래 설명)
+        return len(text) // 2
+
+    def compress_prompt(self, prompt: str, max_tokens: int) -> str:
+        """프롬프트 압축"""
+
+        current_tokens = self.estimate_tokens(prompt)
+
+        if current_tokens <= max_tokens:
+            return prompt
+
+        # 압축 전략
+        # 1. 줄마다 불필요한 공백 제거 (줄바꿈은 남겨 둔다)
+        lines = [" ".join(line.split()) for line in prompt.split("\n")]
+
+        # 2. 중복 줄 제거
+        unique_lines = []
+        seen = set()
+        for line in lines:
+            normalized = line.lower()
+            if normalized not in seen:
+                unique_lines.append(line)
+                seen.add(normalized)
+        prompt = "\n".join(unique_lines)
+
+        # 3. 여전히 길면 잘라내기 (붙이는 "..."까지 max_tokens 안에 들게)
+        if self.estimate_tokens(prompt) > max_tokens:
+            # 앞부분 유지
+            words = prompt.split()
+            while self.estimate_tokens(" ".join(words) + "...") > max_tokens:
+                words = words[:-1]
+            prompt = " ".join(words) + "..."
+
+        return prompt
+
+    def create_few_shot_prompt(
         self,
-        task_complexity: TaskComplexity,
-        max_latency_ms: int = None,
-        max_cost: float = None
+        task: str,
+        examples: List[Dict[str, str]],
+        max_examples: int = 3
     ) -> str:
-        """작업에 맞는 모델 선택"""
+        """Few-shot 프롬프트 생성"""
 
-        # 복잡도별 기본 모델
-        default_models = {
-            TaskComplexity.SIMPLE: "gpt-4o-mini",
-            TaskComplexity.MEDIUM: "gpt-4o",
-            TaskComplexity.COMPLEX: "gpt-5"
-        }
+        # 앞에서부터 max_examples개 사용 (관련성 높은 순으로 넘긴다고 가정)
+        selected_examples = examples[:max_examples]
 
-        model_name = default_models[task_complexity]
-        model = self.models[model_name]
+        prompt_parts = [f"작업: {task}\n"]
 
-        # 지연 시간 제약 확인
-        if max_latency_ms and model.latency_ms > max_latency_ms:
-            # 더 빠른 모델로 다운그레이드
-            for name, cfg in sorted(self.models.items(), key=lambda x: x[1].latency_ms):
-                if cfg.latency_ms <= max_latency_ms:
-                    model_name = name
-                    break
+        for i, ex in enumerate(selected_examples):
+            prompt_parts.append(f"\n예시 {i+1}:")
+            prompt_parts.append(f"입력: {ex['input']}")
+            prompt_parts.append(f"출력: {ex['output']}")
 
-        # 비용 제약 확인
-        if max_cost:
-            for name, cfg in sorted(self.models.items(), key=lambda x: x[1].cost_per_1k_tokens):
-                if cfg.cost_per_1k_tokens <= max_cost:
-                    model_name = name
-                    break
+        prompt_parts.append("\n이제 다음 입력에 대해 응답하세요:")
 
-        return model_name
-
-    def estimate_cost(self, model_name: str, input_tokens: int, output_tokens: int) -> float:
-        """비용 추정"""
-        model = self.models.get(model_name)
-        if not model:
-            return 0
-
-        total_tokens = input_tokens + output_tokens
-        return (total_tokens / 1000) * model.cost_per_1k_tokens
+        return "\n".join(prompt_parts)
 
 
 # 사용 예시
-selector = ModelSelector()
+optimizer = PromptOptimizer()
 
-# 작업 복잡도에 따른 모델 선택
-simple_model = selector.select_model(TaskComplexity.SIMPLE)
-complex_model = selector.select_model(TaskComplexity.COMPLEX)
-
-print(f"간단한 작업: {simple_model}")
-print(f"복잡한 작업: {complex_model}")
-
-# 지연 시간 제약이 있는 경우
-fast_model = selector.select_model(TaskComplexity.MEDIUM, max_latency_ms=400)
-print(f"빠른 응답 필요: {fast_model}")
+long_prompt = "분석할 코드: " + "x = 1\n" * 1000
+compressed = optimizer.compress_prompt(long_prompt, max_tokens=500)
+print(f"원본: {optimizer.estimate_tokens(long_prompt)} 토큰")
+print(f"압축: {optimizer.estimate_tokens(compressed)} 토큰")

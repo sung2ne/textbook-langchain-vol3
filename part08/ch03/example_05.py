@@ -1,63 +1,108 @@
-import asyncio
-from concurrent.futures import ThreadPoolExecutor
-from typing import List, Callable
+from dataclasses import dataclass
+from enum import Enum
 
 
-class ParallelExecutor:
-    """병렬 실행기"""
+class TaskComplexity(str, Enum):
+    SIMPLE = "simple"
+    MEDIUM = "medium"
+    COMPLEX = "complex"
 
-    def __init__(self, max_workers: int = 10):
-        self.executor = ThreadPoolExecutor(max_workers=max_workers)
 
-    def execute_parallel(
+@dataclass
+class ModelConfig:
+    """모델 설정"""
+    name: str
+    cost_per_1k_tokens: float  # 입력 1K 토큰당 달러
+    max_tokens: int  # 컨텍스트 창(토큰)
+    latency_ms: int  # 평균 응답 시간 (예시 값)
+
+
+class ModelSelector:
+    """모델 선택기"""
+
+    def __init__(self):
+        self.models = {
+            "gpt-6.2-astra": ModelConfig(
+                name="gpt-6.2-astra",
+                cost_per_1k_tokens=0.008,
+                max_tokens=1050000,
+                latency_ms=3000
+            ),
+            "gpt-6.2-sol": ModelConfig(
+                name="gpt-6.2-sol",
+                cost_per_1k_tokens=0.002,
+                max_tokens=1050000,
+                latency_ms=1500
+            ),
+            "gpt-6-luna": ModelConfig(
+                name="gpt-6-luna",
+                cost_per_1k_tokens=0.0001,
+                max_tokens=1050000,
+                latency_ms=500
+            ),
+            "claude-sonnet-5-5": ModelConfig(
+                name="claude-sonnet-5-5",
+                cost_per_1k_tokens=0.002,
+                max_tokens=1000000,
+                latency_ms=1000
+            )
+        }
+
+    def select_model(
         self,
-        func: Callable,
-        items: List[Any],
-        **kwargs
-    ) -> List[Any]:
-        """동기 병렬 실행"""
+        task_complexity: TaskComplexity,
+        max_latency_ms: int = None,
+        max_cost: float = None
+    ) -> str:
+        """작업에 맞는 모델 선택"""
 
-        futures = [
-            self.executor.submit(func, item, **kwargs)
-            for item in items
-        ]
+        # 복잡도별 기본 모델
+        default_models = {
+            TaskComplexity.SIMPLE: "gpt-6-luna",
+            TaskComplexity.MEDIUM: "gpt-6.2-sol",
+            TaskComplexity.COMPLEX: "gpt-6.2-astra"
+        }
 
-        results = []
-        for future in futures:
-            try:
-                results.append(future.result())
-            except Exception as e:
-                results.append(None)
+        model_name = default_models[task_complexity]
+        model = self.models[model_name]
 
-        return results
+        # 지연 시간 제약 확인 (조건에 맞는 모델이 없으면 기본 모델을 그대로 쓴다)
+        if max_latency_ms and model.latency_ms > max_latency_ms:
+            # 더 빠른 모델로 다운그레이드
+            for name, cfg in sorted(self.models.items(), key=lambda x: x[1].latency_ms):
+                if cfg.latency_ms <= max_latency_ms:
+                    model_name = name
+                    break
 
-    async def execute_async_parallel(
-        self,
-        func: Callable,
-        items: List[Any],
-        max_concurrency: int = 5
-    ) -> List[Any]:
-        """비동기 병렬 실행 (동시성 제한)"""
+        # 비용 제약 확인 (고른 모델이 예산을 넘을 때만 더 싼 모델로)
+        if max_cost and self.models[model_name].cost_per_1k_tokens > max_cost:
+            for name, cfg in sorted(self.models.items(), key=lambda x: x[1].cost_per_1k_tokens):
+                if cfg.cost_per_1k_tokens <= max_cost:
+                    model_name = name
+                    break
 
-        semaphore = asyncio.Semaphore(max_concurrency)
+        return model_name
 
-        async def bounded_call(item):
-            async with semaphore:
-                return await func(item)
+    def estimate_cost(self, model_name: str, input_tokens: int, output_tokens: int) -> float:
+        """비용 추정"""
+        model = self.models.get(model_name)
+        if not model:
+            return 0
 
-        tasks = [bounded_call(item) for item in items]
-        return await asyncio.gather(*tasks, return_exceptions=True)
-
-
-# 병렬 분석 예시
-parallel = ParallelExecutor(max_workers=5)
-
-
-def analyze_file(file_content: str) -> dict:
-    """파일 분석"""
-    time.sleep(0.5)  # 시뮬레이션
-    return {"lines": len(file_content.split("\n"))}
+        total_tokens = input_tokens + output_tokens
+        return (total_tokens / 1000) * model.cost_per_1k_tokens
 
 
-# files = ["file1 content", "file2 content", "file3 content"]
-# results = parallel.execute_parallel(analyze_file, files)
+# 사용 예시
+selector = ModelSelector()
+
+# 작업 복잡도에 따른 모델 선택
+simple_model = selector.select_model(TaskComplexity.SIMPLE)
+complex_model = selector.select_model(TaskComplexity.COMPLEX)
+
+print(f"간단한 작업: {simple_model}")
+print(f"복잡한 작업: {complex_model}")
+
+# 지연 시간 제약이 있는 경우
+fast_model = selector.select_model(TaskComplexity.MEDIUM, max_latency_ms=800)
+print(f"빠른 응답 필요: {fast_model}")

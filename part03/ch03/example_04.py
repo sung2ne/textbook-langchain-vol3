@@ -1,4 +1,4 @@
-from langchain.memory import ConversationEntityMemory
+from langchain_classic.memory import ConversationEntityMemory
 
 
 class EntityMemoryAgent:

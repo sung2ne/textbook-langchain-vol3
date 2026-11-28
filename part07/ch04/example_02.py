@@ -1,3 +1,5 @@
+import os
+from typing import Dict, List
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -5,8 +7,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 class ReportGenerator:
     """보고서 생성기"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0.3)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
         self.template = ReportTemplate()
 
     def generate_summary(self, findings: Dict) -> str:

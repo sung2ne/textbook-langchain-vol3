@@ -9,9 +9,14 @@ class DashboardData:
         """개요 데이터"""
 
         summary = self.metrics.get_summary()
+        # 카운터 키에 레이블이 붙으므로(agent_operations_total{...}) 이름으로 모아 더한다
+        total_requests = sum(
+            v for k, v in summary["counters"].items()
+            if k.startswith("agent_operations_total")
+        )
 
         return {
-            "total_requests": summary["counters"].get("agent_operations_total", 0),
+            "total_requests": total_requests,
             "success_rate": self._calculate_success_rate(summary),
             "avg_latency_ms": self._calculate_avg_latency(summary),
             "active_traces": len(set(s.trace_id for s in self.tracer.spans if s.status == "running"))

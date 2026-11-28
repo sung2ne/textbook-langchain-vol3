@@ -1,3 +1,4 @@
+from typing import Dict
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -26,8 +27,8 @@ def create_review_workflow():
     # 진입점
     graph.set_entry_point("coordinator")
 
-    # 코디네이터 후 병렬 분석 (팬아웃)
-    # LangGraph에서는 순차적으로 연결
+    # 여기서는 흐름을 따라가기 쉽게 세 분석을 순차로 연결한다
+    # (한 노드에서 여러 노드로 엣지를 걸면 같은 단계에서 병렬로 돈다. PART 05 Ch 04 팬아웃/팬인)
     graph.add_edge("coordinator", "code_analysis")
     graph.add_edge("code_analysis", "security_analysis")
     graph.add_edge("security_analysis", "documentation")

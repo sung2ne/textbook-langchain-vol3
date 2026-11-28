@@ -1,9 +1,9 @@
 import os
 import requests
-from langchain_ollama import OllamaLLM
-from langchain.agents import create_react_agent, AgentExecutor
-from langchain.tools import tool
-from langchain.prompts import PromptTemplate
+from langchain_ollama import ChatOllama
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.tools import tool
+from langchain_core.prompts import ChatPromptTemplate
 
 
 @tool
@@ -69,28 +69,15 @@ def get_crypto_price(symbol: str) -> str:
 # 에이전트 설정
 tools = [get_exchange_rate, get_crypto_price]
 
-PROMPT = """Answer the following questions using the available tools. Respond in Korean.
+# Ch 01 「에이전트에 도구 연결」과 같은 도구 호출 에이전트
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer the following questions using the available tools. Respond in Korean."),
+    ("human", "{input}"),
+    ("placeholder", "{agent_scratchpad}"),
+])
 
-Tools:
-{tools}
-
-Format:
-Question: the question
-Thought: your thinking
-Action: tool name from [{tool_names}]
-Action Input: input for the tool
-Observation: tool result
-... (repeat as needed)
-Thought: I have the answer
-Final Answer: your answer in Korean
-
-Question: {input}
-Thought: {agent_scratchpad}"""
-
-prompt = PromptTemplate.from_template(PROMPT)
-
-llm = OllamaLLM(model="llama4")
-agent = create_react_agent(llm, tools, prompt)
+llm = ChatOllama(model="llama3.2", temperature=0)
+agent = create_tool_calling_agent(llm, tools, prompt)
 executor = AgentExecutor(
     agent=agent,
     tools=tools,

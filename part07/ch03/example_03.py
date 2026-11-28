@@ -55,7 +55,7 @@ class AnalysisNodes:
         dangerous_patterns = [
             ("eval(", "eval() 사용은 코드 주입에 취약합니다"),
             ("exec(", "exec() 사용은 코드 주입에 취약합니다"),
-            ("subprocess.call(shell=True", "shell=True는 명령 주입에 취약합니다"),
+            ("shell=True", "shell=True는 명령 주입에 취약합니다"),
             ("pickle.loads", "신뢰할 수 없는 pickle 데이터는 위험합니다"),
             ("password", "하드코딩된 비밀번호가 있을 수 있습니다"),
             ("secret", "하드코딩된 시크릿이 있을 수 있습니다"),

@@ -1,4 +1,4 @@
-from langchain.tools import tool
+from langchain_core.tools import tool
 import re
 
 
@@ -107,6 +107,6 @@ Action Input: 입력
 tools = [calculate]
 agent = SelfCorrectingToolAgent(llm, tools)
 
-# 일부러 오류를 유발하는 입력
+# 모델이 "100, 3.14"처럼 수식이 아닌 입력을 내면 계산 오류가 나고 재시도로 넘어간다
 result = agent.run("100을 3.14로 나눈 값은?")
 print(f"\n✅ 답변: {result}")

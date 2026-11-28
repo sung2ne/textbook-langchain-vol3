@@ -34,8 +34,35 @@ JSON 스키마:
 
 위 스키마에 맞는 JSON만 출력하세요:"""
 
-        response = self.llm.invoke(prompt).strip()
+        # format에 스키마를 넘기면 Ollama가 스키마에 맞는 JSON만 생성
+        response = self.llm.invoke(prompt, format=schema).strip()
 
         # JSON 추출
         try:
-            if "
+            if "```" in response:
+                json_str = response.split("```")[1]
+                if json_str.startswith("json"):
+                    json_str = json_str[4:]
+                json_str = json_str.split("```")[0]
+            else:
+                json_str = response
+
+            data = json.loads(json_str.strip())
+            return output_model(**data)
+
+        except Exception as e:
+            raise ValueError(f"파싱 오류: {e}\n응답: {response}")
+
+
+# 사용
+agent = StructuredOutputAgent(llm)
+
+person = agent.generate(
+    "개발자 김영희(32세, Python/Java 전문)의 정보",
+    Person
+)
+
+print(f"이름: {person.name}")
+print(f"나이: {person.age}")
+print(f"직업: {person.occupation}")
+print(f"스킬: {person.skills}")
