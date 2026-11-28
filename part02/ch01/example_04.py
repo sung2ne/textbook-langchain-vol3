@@ -1,16 +1,14 @@
-@tool
-def calculate_discount(price: float, discount_rate: float) -> str:
+@tool(parse_docstring=True)
+def search_product(query: str) -> str:
     """
-    할인 가격을 계산합니다.
+    상품을 검색합니다.
 
     Args:
-        price: 원래 가격
-        discount_rate: 할인율 (0~100)
+        query: 검색할 상품명 또는 키워드
     """
-    discounted = price * (1 - discount_rate / 100)
-    return f"할인 가격: {discounted:,.0f}원"
+    return f"'{query}' 검색 결과: 상품 5개 발견"
 
 
-# 에이전트가 호출할 때
-result = calculate_discount.run({"price": 10000, "discount_rate": 20})
-print(result)  # 할인 가격: 8,000원
+print(search_product.description)  # 상품을 검색합니다.
+print(search_product.args)
+# {'query': {'description': '검색할 상품명 또는 키워드', 'title': 'Query', 'type': 'string'}}
