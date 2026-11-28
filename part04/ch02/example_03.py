@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, List, TypedDict
 from operator import add
 from langgraph.graph import StateGraph, END
 
