@@ -1,4 +1,5 @@
-from langchain.tools import BaseTool
+import os
+from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 from typing import Type
 
@@ -19,10 +20,13 @@ class SafeFileReadTool(BaseTool):
 
     def _is_path_allowed(self, path: str) -> bool:
         """경로가 허용된 디렉토리 내에 있는지 확인"""
-        abs_path = os.path.abspath(path)
+        # realpath는 ..과 심볼릭 링크를 풀어 실제 위치를 돌려준다
+        real_path = os.path.realpath(path)
         for allowed in self.allowed_dirs:
-            allowed_abs = os.path.abspath(allowed)
-            if abs_path.startswith(allowed_abs):
+            allowed_real = os.path.realpath(allowed)
+            # 문자열 접두어(startswith)로 비교하면 ./data_secret도 ./data 안으로 통과하므로
+            # 경로 단위로 비교한다
+            if os.path.commonpath([real_path, allowed_real]) == allowed_real:
                 return True
         return False
 

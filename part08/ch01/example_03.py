@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 from threading import Lock
+from enum import Enum
+from typing import Callable, Optional
 
 
 class CircuitState(str, Enum):

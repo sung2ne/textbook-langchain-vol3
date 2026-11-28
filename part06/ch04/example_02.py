@@ -29,7 +29,7 @@ def event_bus(state: EventBusState) -> dict:
         last_event = events[-1]
         event_type = last_event["event_type"]
 
-        # 구독자에게 전달 (여기서는 processed 표시만)
+        # 구독자에게 전달 (이 예제는 구독자 노드를 엣지로 고정했으므로 이벤트를 그대로 넘긴다)
         if event_type in subscriptions:
             subscribers = subscriptions[event_type]
             return {"events": events}

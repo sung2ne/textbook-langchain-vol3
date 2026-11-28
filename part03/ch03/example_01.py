@@ -1,4 +1,4 @@
-from langchain.memory import ConversationBufferMemory
+from langchain_classic.memory import ConversationBufferMemory
 from langchain_ollama import OllamaLLM
 
 
@@ -49,7 +49,8 @@ class MemoryAgent:
 
 
 # 사용
-llm = OllamaLLM(model="llama4")
+# num_predict: 한 번에 생성할 최대 토큰 수 (답이 끝없이 이어지는 것을 막음)
+llm = OllamaLLM(model="llama3.2", num_predict=512)
 agent = MemoryAgent(llm)
 
 print(agent.chat("안녕, 내 이름은 철수야"))
