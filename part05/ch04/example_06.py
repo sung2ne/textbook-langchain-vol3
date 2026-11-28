@@ -74,4 +74,4 @@ result = app.invoke({
 })
 
 print(result["merged_result"])
-# 길이: 26 | 단어: 4 | 대문자: 4
+# 길이: 26 | 단어: 4 | 대문자: 5

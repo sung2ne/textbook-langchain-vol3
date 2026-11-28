@@ -1,47 +1,68 @@
+from langchain_core.tools import tool
+import sqlite3
+
+
 @tool
-def get_schema() -> str:
-    """데이터베이스 테이블 구조를 반환합니다."""
+def search_users(name: str) -> str:
+    """
+    이름으로 사용자를 검색합니다.
+
+    Args:
+        name: 검색할 이름 (부분 일치)
+    """
     db_path = "data.db"
 
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
 
-        # 모든 테이블 조회
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        tables = cursor.fetchall()
+        # 파라미터 바인딩으로 SQL 인젝션 방지
+        cursor.execute(
+            "SELECT * FROM users WHERE name LIKE ?",
+            (f"%{name}%",)
+        )
 
-        if not tables:
-            return "테이블이 없습니다."
-
-        result = ["데이터베이스 스키마:"]
-        result.append("=" * 40)
-
-        for (table_name,) in tables:
-            result.append(f"\n📋 {table_name}")
-            result.append("-" * 20)
-
-            # 테이블 구조
-            cursor.execute(f"PRAGMA table_info({table_name})")
-            columns = cursor.fetchall()
-
-            for col in columns:
-                cid, name, col_type, notnull, default, pk = col
-                flags = []
-                if pk:
-                    flags.append("PK")
-                if notnull:
-                    flags.append("NOT NULL")
-                flag_str = f" ({', '.join(flags)})" if flags else ""
-                result.append(f"  - {name}: {col_type}{flag_str}")
-
-            # 행 수
-            cursor.execute(f"SELECT COUNT(*) FROM {table_name}")
-            count = cursor.fetchone()[0]
-            result.append(f"  총 {count}개 행")
-
+        rows = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
         conn.close()
+
+        if not rows:
+            return f"'{name}'과 일치하는 사용자가 없습니다."
+
+        result = [f"{len(rows)}명 발견:"]
+        for row in rows:
+            user_dict = dict(zip(columns, row))
+            result.append(f"  - {user_dict}")
+
         return "\n".join(result)
 
     except sqlite3.Error as e:
-        return f"스키마 조회 오류: {e}"
+        return f"검색 오류: {e}"
+
+
+@tool
+def get_user_by_id(user_id: int) -> str:
+    """
+    ID로 사용자를 조회합니다.
+
+    Args:
+        user_id: 사용자 ID
+    """
+    db_path = "data.db"
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            return f"ID {user_id} 사용자를 찾을 수 없습니다."
+
+        return str(dict(row))
+
+    except sqlite3.Error as e:
+        return f"조회 오류: {e}"

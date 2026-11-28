@@ -16,7 +16,7 @@ def ceo(state: HierarchyState) -> dict:
     """최고 관리자: 부서 배분"""
     task = state["task"].lower()
 
-    if "기술" in task or "개발" in task or "코드" in task:
+    if "기술" in task or "개발" in task or "코드" in task or "서버" in task:
         return {"department": "tech", "results": ["CEO: 기술부서로 배정"]}
     elif "마케팅" in task or "홍보" in task or "광고" in task:
         return {"department": "marketing", "results": ["CEO: 마케팅부서로 배정"]}
@@ -31,9 +31,9 @@ def tech_manager(state: HierarchyState) -> dict:
     """기술부서장: 실무자 배분"""
     task = state["task"].lower()
 
-    if "프론트" in task or "UI" in task:
+    if "프론트" in task or "ui" in task:
         return {"worker": "frontend", "results": ["기술부서장: 프론트엔드 팀으로"]}
-    elif "백엔드" in task or "서버" in task or "API" in task:
+    elif "백엔드" in task or "서버" in task or "api" in task:
         return {"worker": "backend", "results": ["기술부서장: 백엔드 팀으로"]}
     else:
         return {"worker": "fullstack", "results": ["기술부서장: 풀스택 팀으로"]}
@@ -43,7 +43,7 @@ def marketing_manager(state: HierarchyState) -> dict:
     """마케팅부서장"""
     task = state["task"].lower()
 
-    if "SNS" in task or "소셜" in task:
+    if "sns" in task or "소셜" in task:
         return {"worker": "social", "results": ["마케팅부서장: 소셜미디어 팀으로"]}
     else:
         return {"worker": "content", "results": ["마케팅부서장: 콘텐츠 팀으로"]}

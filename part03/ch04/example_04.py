@@ -1,5 +1,5 @@
-from pydantic import BaseModel, ValidationError
-from typing import Type
+from pydantic import BaseModel, Field, ValidationError
+from typing import Type, List
 import json
 
 
@@ -20,8 +20,8 @@ class RetryParser:
             # 프롬프트 생성
             prompt = self._create_prompt(question, schema, last_error)
 
-            # 응답 생성
-            response = self.llm.invoke(prompt).strip()
+            # 응답 생성 (format에 스키마를 넘기면 Ollama가 스키마에 맞는 JSON만 생성)
+            response = self.llm.invoke(prompt, format=schema).strip()
 
             try:
                 # JSON 추출 및 파싱
@@ -55,4 +55,39 @@ JSON 스키마:
 
     def _extract_json(self, response: str) -> dict:
         """응답에서 JSON 추출"""
-        if "
+        if "```" in response:
+            json_str = response.split("```")[1]
+            if json_str.startswith("json"):
+                json_str = json_str[4:]
+            json_str = json_str.split("```")[0]
+        else:
+            # JSON 객체 찾기
+            start = response.find("{")
+            end = response.rfind("}") + 1
+            if start >= 0 and end > start:
+                json_str = response[start:end]
+            else:
+                json_str = response
+
+        return json.loads(json_str.strip())
+
+
+# 사용
+parser = RetryParser(llm)
+
+class MovieReview(BaseModel):
+    title: str
+    rating: float = Field(ge=0, le=10)
+    summary: str
+    pros: List[str]
+    cons: List[str]
+
+
+review = parser.parse(
+    "인셉션 영화 리뷰를 작성해줘",
+    MovieReview
+)
+
+print(f"제목: {review.title}")
+print(f"평점: {review.rating}/10")
+print(f"요약: {review.summary}")

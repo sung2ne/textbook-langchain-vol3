@@ -43,7 +43,7 @@ def classify_request(state: CorporateState) -> dict:
             "current_handler": "cfo",
             "delegation_path": ["요청 접수"]
         }
-    elif "기술" in request or "개발" in request or "IT" in request:
+    elif "기술" in request or "개발" in request or "it" in request:
         return {
             "request_type": "technical",
             "priority": "medium",
@@ -172,7 +172,7 @@ def ops_manager(state: CorporateState) -> dict:
 
 
 def finalize(state: CorporateState) -> dict:
-    path = " → ".join(state["delegation_path"])
+    path = " / ".join(state["delegation_path"])
     return {
         "final_result": f"처리 완료\n경로: {path}\n승인: {', '.join(state['approvals']) or '없음'}"
     }

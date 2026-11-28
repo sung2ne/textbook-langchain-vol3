@@ -1,13 +1,13 @@
-from langchain.memory import VectorStoreRetrieverMemory
+from langchain_classic.memory import VectorStoreRetrieverMemory
 from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 
 
 def create_vector_memory_agent(llm):
     """벡터 저장소 기반 메모리 에이전트"""
 
     # 임베딩
-    embeddings = OllamaEmbeddings(model="llama4")
+    embeddings = OllamaEmbeddings(model="nomic-embed-text")
 
     # 벡터 저장소
     vectorstore = Chroma(
@@ -61,5 +61,5 @@ agent.chat("FastAPI 라우팅 방법 알려줘")
 agent.chat("저녁은 뭘 먹을까?")
 
 # 관련 대화 검색
-print(agent.chat("파이썬 문법에 대해 더 알려줘"))  # 리스트 컴프리헨션 대화 검색
-print(agent.chat("식사 관련해서 뭐라고 했지?"))  # 음식 관련 대화 검색
+print(agent.chat("파이썬 문법에 대해 더 알려줘"))  # 리스트 컴프리헨션 대화가 찾아지기를 기대
+print(agent.chat("식사 관련해서 뭐라고 했지?"))  # 점심·저녁 대화가 찾아지기를 기대

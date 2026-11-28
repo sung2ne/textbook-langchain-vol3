@@ -26,8 +26,8 @@ def create_langchain_plan_execute_agent(llm, tools):
 
 
 # 사용
-llm = OllamaLLM(model="llama4")
+llm = OllamaLLM(model="llama3.2")
 agent = create_langchain_plan_execute_agent(llm, tools)
 
-result = agent.run("한국의 GDP와 인구를 검색해서 1인당 GDP를 계산해줘")
-print(result)
+result = agent.invoke({"input": "한국의 GDP와 인구를 검색해서 1인당 GDP를 계산해줘"})
+print(result["output"])
