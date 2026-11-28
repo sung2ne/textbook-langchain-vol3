@@ -1,54 +1,43 @@
-@tool
-def ask_database(question: str) -> str:
-    """
-    자연어로 데이터베이스를 조회합니다.
+import re
+from langchain_ollama import OllamaLLM
+from langchain_core.prompts import PromptTemplate
 
-    Args:
-        question: 자연어 질문 (예: "주문이 가장 많은 사용자는?")
-    """
-    db_path = "data.db"
 
-    try:
-        # 스키마 조회
-        conn = sqlite3.connect(db_path)
-        cursor = conn.cursor()
+def text_to_sql(question: str, schema: str, llm) -> str:
+    """자연어 질문을 SQL로 변환"""
 
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        tables = cursor.fetchall()
+    prompt_template = """다음 데이터베이스 스키마를 기반으로 SQL 쿼리를 작성하세요.
 
-        schema_parts = []
-        for (table_name,) in tables:
-            cursor.execute(f"PRAGMA table_info({table_name})")
-            columns = cursor.fetchall()
-            col_defs = [f"{col[1]} {col[2]}" for col in columns]
-            schema_parts.append(f"{table_name} ({', '.join(col_defs)})")
+스키마:
+{schema}
 
-        schema = "\n".join(schema_parts)
+질문: {question}
 
-        # SQL 생성
-        llm = OllamaLLM(model="llama4")
-        sql = text_to_sql(question, schema, llm)
+규칙:
+- SELECT 쿼리만 작성
+- 결과는 최대 20개로 제한 (LIMIT 20)
+- SQL 쿼리만 출력 (설명 없이)
 
-        # 안전성 검사
-        is_safe, message = is_safe_query(sql)
-        if not is_safe:
-            return f"생성된 쿼리가 안전하지 않습니다: {message}"
+SQL:"""
 
-        # 실행
-        cursor.execute(sql)
-        rows = cursor.fetchall()
-        columns = [desc[0] for desc in cursor.description]
-        conn.close()
+    prompt = PromptTemplate.from_template(prompt_template)
+    formatted = prompt.format(schema=schema, question=question)
 
-        if not rows:
-            return "결과가 없습니다."
+    response = llm.invoke(formatted)
+    # 모델이 SQL을 마크다운 코드 블록(백틱 세 개)으로 감싸 답하기도 해서 그 표시를 걷어 낸다
+    sql = re.sub(r"^`{3}(?:sql)?\s*|\s*`{3}$", "", response.strip(), flags=re.IGNORECASE)
+    return sql.strip()
 
-        result = [f"쿼리: {sql}", "-" * 40]
-        for row in rows[:20]:
-            row_dict = dict(zip(columns, row))
-            result.append(str(row_dict))
 
-        return "\n".join(result)
+# 사용
+llm = OllamaLLM(model="llama3.2")
 
-    except Exception as e:
-        return f"오류: {e}"
+schema = """
+users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, created_at TEXT)
+orders (id INTEGER PRIMARY KEY, user_id INTEGER, amount REAL, status TEXT)
+products (id INTEGER PRIMARY KEY, name TEXT, price REAL, stock INTEGER)
+"""
+
+question = "가장 비싼 상품 5개를 보여줘"
+sql = text_to_sql(question, schema, llm)
+print(f"생성된 SQL: {sql}")

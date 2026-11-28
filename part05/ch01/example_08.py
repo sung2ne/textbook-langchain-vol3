@@ -29,6 +29,7 @@ for i in range(10):
 history = list(app.get_state_history(config))
 print(f"체크포인트 수: {len(history)}")
 
-# 특정 개수만 유지 (수동 정리)
-# MemorySaver는 자동 정리 미지원
-# 프로덕션에서는 TTL 있는 저장소 사용 권장
+# MemorySaver는 오래된 체크포인트를 저절로 지우지 않는다
+# 다 쓴 스레드는 체크포인트를 통째로 지운다 (수동 정리)
+memory.delete_thread("cleanup-thread")
+print(f"정리 후: {len(list(app.get_state_history(config)))}")

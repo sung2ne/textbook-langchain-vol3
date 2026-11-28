@@ -1,4 +1,4 @@
-from langchain.tools import tool
+from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 from typing import List
 
@@ -57,9 +57,15 @@ class StructuredToolAgent:
         prompt = f"""질문: {question}
 사용 가능한 도구: {tool_list}
 
-가장 적절한 도구 이름만 출력:"""
+가장 적절한 도구 이름을 JSON으로 출력:"""
 
-        return self.llm.invoke(prompt).strip()
+        # 답을 도구 이름 중 하나로 묶는 스키마
+        schema = {
+            "type": "object",
+            "properties": {"tool": {"type": "string", "enum": list(self.tool_map.keys())}},
+            "required": ["tool"],
+        }
+        return json.loads(self.llm.invoke(prompt, format=schema))["tool"]
 
 
 # 사용

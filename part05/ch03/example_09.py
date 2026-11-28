@@ -1,5 +1,6 @@
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import interrupt, Command
 from typing import TypedDict, Optional, List, Annotated, Literal
 from operator import add
 from datetime import datetime
@@ -45,12 +46,16 @@ def process_approval(state: ApprovalState) -> dict:
     approvers = state["approvers"]
     current = state["current_approver"]
 
+    # 현재 승인자의 코멘트를 받을 때까지 멈춤
+    comment = interrupt(f"{current} 승인 대기")
+
     if current in approvers:
         idx = approvers.index(current)
         if idx < len(approvers) - 1:
             # 다음 승인자로
             return {
                 "current_approver": approvers[idx + 1],
+                "comments": [comment],
                 "timestamps": [f"{current} 승인: {datetime.now().strftime('%H:%M:%S')}"]
             }
         else:
@@ -58,10 +63,11 @@ def process_approval(state: ApprovalState) -> dict:
             return {
                 "status": "approved",
                 "final_decision": "승인",
+                "comments": [comment],
                 "timestamps": [f"최종 승인: {datetime.now().strftime('%H:%M:%S')}"]
             }
 
-    return state
+    return {}
 
 
 def handle_rejection(state: ApprovalState) -> dict:
@@ -80,15 +86,15 @@ def handle_escalation(state: ApprovalState) -> dict:
     }
 
 
-def route_decision(state: ApprovalState) -> Literal["approve", "reject", "escalate", "wait"]:
+def route_decision(state: ApprovalState) -> Literal["approve", "reject", "escalate", "done"]:
     status = state["status"]
-    if status == "approved":
-        return "approve"
+    if status == "pending":
+        return "approve"  # 현재 승인자의 승인 단계로
     if status == "rejected":
         return "reject"
     if status == "escalated":
         return "escalate"
-    return "wait"
+    return "done"  # 최종 승인
 
 
 graph = StateGraph(ApprovalState)
@@ -107,11 +113,11 @@ graph.add_conditional_edges(
         "approve": "approve",
         "reject": "reject",
         "escalate": "escalate",
-        "wait": END
+        "done": END
     }
 )
 
-# approve 후에도 다음 승인자 확인
+# approve 후 다음 승인자가 있으면 다시 approve로
 graph.add_conditional_edges(
     "approve",
     route_decision,
@@ -119,7 +125,7 @@ graph.add_conditional_edges(
         "approve": "approve",
         "reject": "reject",
         "escalate": "escalate",
-        "wait": END
+        "done": END
     }
 )
 
@@ -153,11 +159,8 @@ while result["status"] == "pending":
     current = result["current_approver"]
     print(f"\n{current} 승인 중...")
 
-    # 코멘트 추가
-    app.update_state(config, {"comments": [f"{current}: 검토 완료"]})
-
-    # 승인 처리
-    result = app.invoke(None, config)
+    # 코멘트를 넘기며 재개 (interrupt()의 반환값이 된다)
+    result = app.invoke(Command(resume=f"{current}: 검토 완료"), config)
 
     if result["status"] == "approved":
         print(f"\n=== 최종 결과 ===")
