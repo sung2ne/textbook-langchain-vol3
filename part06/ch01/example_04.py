@@ -35,7 +35,7 @@ def worker(state: FeedbackState) -> dict:
 
     if feedback:
         # 피드백 반영
-        output = f"[버전 {iteration + 1}] {state['task']} - 상세 결과: {feedback}을 반영하여 개선했습니다."
+        output = f"[버전 {iteration + 1}] {state['task']} - 상세 결과: 피드백('{feedback}')을 반영하여 개선했습니다."
     else:
         # 초기 작업
         output = f"[버전 {iteration + 1}] {state['task']} 완료"

@@ -1,4 +1,4 @@
-from langchain.tools import tool
+from langchain_core.tools import tool
 import os
 
 
@@ -11,7 +11,7 @@ def read_file(file_path: str) -> str:
         file_path: 파일 경로
     """
     try:
-        # 보안: 절대 경로 검증
+        # 절대 경로로 바꿔 확인한다(접근 범위 제한은 아래 「보안 도구 래퍼」에서 다룬다)
         abs_path = os.path.abspath(file_path)
 
         if not os.path.exists(abs_path):

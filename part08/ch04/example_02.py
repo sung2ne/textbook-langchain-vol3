@@ -1,61 +1,67 @@
-class BlueGreenDeployment:
-    """블루-그린 배포 관리"""
+import random
+from typing import Dict
+
+
+class CanaryDeployment:
+    """카나리 배포 관리"""
 
     def __init__(self):
-        self.blue_version = None
-        self.green_version = None
-        self.active = "blue"
+        self.stable_version = "v1.0"
+        self.canary_version = None
+        self.canary_weight = 0  # 카나리로 보내는 트래픽 비율 (%)
 
-    def deploy_new_version(self, version: str) -> str:
-        """새 버전 배포"""
+    def deploy_canary(self, version: str, initial_weight: int = 5):
+        """카나리 배포"""
 
-        # 비활성 환경에 배포
-        inactive = "green" if self.active == "blue" else "blue"
+        self.canary_version = version
+        self.canary_weight = initial_weight
 
-        if inactive == "blue":
-            self.blue_version = version
-        else:
-            self.green_version = version
+    def route_request(self) -> str:
+        """요청 라우팅"""
 
-        return inactive
+        if self.canary_version and random.randint(1, 100) <= self.canary_weight:
+            return self.canary_version
 
-    def switch_traffic(self):
-        """트래픽 전환"""
+        return self.stable_version
 
-        self.active = "green" if self.active == "blue" else "blue"
-        return self.active
+    def increase_canary_traffic(self, increment: int = 10):
+        """카나리 트래픽 증가"""
 
-    def rollback(self):
-        """롤백"""
+        self.canary_weight = min(100, self.canary_weight + increment)
 
-        self.active = "blue" if self.active == "green" else "green"
-        return self.active
+    def promote_canary(self):
+        """카나리를 안정 버전으로 승격"""
 
-    def get_active_version(self) -> str:
-        """활성 버전 조회"""
+        if self.canary_version:
+            self.stable_version = self.canary_version
+            self.canary_version = None
+            self.canary_weight = 0
 
-        if self.active == "blue":
-            return self.blue_version
-        return self.green_version
+    def rollback_canary(self):
+        """카나리 롤백"""
+
+        self.canary_version = None
+        self.canary_weight = 0
+
+    def get_metrics(self) -> Dict:
+        """배포 메트릭"""
+
+        return {
+            "stable_version": self.stable_version,
+            "canary_version": self.canary_version,
+            "canary_weight": self.canary_weight
+        }
 
 
-# 배포 스크립트 예시
-def deploy_with_blue_green(new_version: str):
-    """블루-그린 배포 실행"""
+# 카나리 배포 예시
+canary = CanaryDeployment()
 
-    deployer = BlueGreenDeployment()
+# 1. 카나리 배포 (5% 트래픽)
+canary.deploy_canary("v1.1", initial_weight=5)
 
-    # 1. 새 버전 배포
-    target_env = deployer.deploy_new_version(new_version)
-    print(f"새 버전 {new_version}을 {target_env}에 배포")
+# 2. 메트릭 확인 후 트래픽 증가
+# if metrics_ok:
+#     canary.increase_canary_traffic(10)  # 15%로 증가
 
-    # 2. 헬스체크
-    # health_ok = check_health(target_env)
-
-    # 3. 트래픽 전환
-    # if health_ok:
-    #     deployer.switch_traffic()
-    #     print(f"트래픽을 {target_env}로 전환")
-    # else:
-    #     print("헬스체크 실패, 롤백")
-    #     deployer.rollback()
+# 3. 문제 없으면 승격
+# canary.promote_canary()

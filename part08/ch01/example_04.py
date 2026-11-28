@@ -1,3 +1,4 @@
+import os
 from typing import Callable, List, Any
 
 
@@ -34,16 +35,16 @@ class FallbackChain:
 
 # 폴백 핸들러 예시
 def primary_llm_handler(prompt: str) -> str:
-    """주 LLM 핸들러 (GPT-4)"""
+    """주 LLM 핸들러 (OpenAI)"""
     from langchain_openai import ChatOpenAI
-    llm = ChatOpenAI(model="gpt-4o")
+    llm = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-6-luna"))
     return llm.invoke(prompt).content
 
 
 def secondary_llm_handler(prompt: str) -> str:
-    """보조 LLM 핸들러 (GPT-3.5)"""
-    from langchain_openai import ChatOpenAI
-    llm = ChatOpenAI(model="gpt-3.5-turbo")
+    """보조 LLM 핸들러 (로컬 Ollama)"""
+    from langchain_ollama import ChatOllama
+    llm = ChatOllama(model="llama3.2")
     return llm.invoke(prompt).content
 
 

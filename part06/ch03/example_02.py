@@ -53,6 +53,7 @@ def rebuttal_round(state: DebateState) -> dict:
 
 def judge(state: DebateState) -> dict:
     """판정"""
+    # 주장 개수만 비교하므로 턴 수가 같으면 무승부 (실제로는 LLM이 논증을 평가)
     pro_count = len(state["pro_arguments"])
     con_count = len(state["con_arguments"])
 

@@ -15,14 +15,16 @@ class FeedbackCollabState(TypedDict):
 
 def creator(state: FeedbackCollabState) -> dict:
     """생성자: 초안 작성 또는 수정"""
+    revision = state["revision_count"]
     if not state["draft"]:
         draft = f"초안: {state['task']}에 대한 내용"
     else:
         # 리뷰 반영
         reviews = state["reviews"]
-        draft = f"{state['draft']} [수정 {state['revision_count']}차: 피드백 반영]"
+        revision += 1
+        draft = f"{state['draft']} [수정 {revision}차: 피드백 반영]"
 
-    return {"draft": draft}
+    return {"draft": draft, "revision_count": revision}
 
 
 def reviewer_a(state: FeedbackCollabState) -> dict:
@@ -53,10 +55,7 @@ def check_approval(state: FeedbackCollabState) -> dict:
     # 모든 리뷰어가 승인했는지 확인
     approved = all("승인" in r for r in reviews[-2:])  # 최근 2개 리뷰
 
-    return {
-        "is_approved": approved,
-        "revision_count": state["revision_count"] + 1
-    }
+    return {"is_approved": approved}
 
 
 def finalize(state: FeedbackCollabState) -> dict:
