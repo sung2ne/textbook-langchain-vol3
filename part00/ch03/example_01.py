@@ -1,47 +1,25 @@
-# check_env.py
-def check_environment():
-    """환경 확인"""
-    print("=== 3권 환경 확인 ===\n")
+# LangChain Hub 대신 직접 프롬프트 정의
+from langchain_core.prompts import PromptTemplate
 
-    # LangChain
-    try:
-        import langchain
-        print(f"✓ LangChain: {langchain.__version__}")
-    except ImportError:
-        print("✗ LangChain 설치 필요")
+REACT_PROMPT = """Answer the following questions as best you can.
 
-    # LangGraph
-    try:
-        import langgraph
-        print(f"✓ LangGraph: 설치됨")
-    except ImportError:
-        print("✗ LangGraph 설치 필요: pip install langgraph")
+You have access to the following tools:
+{tools}
 
-    # Ollama
-    try:
-        from langchain_ollama import OllamaLLM
-        llm = OllamaLLM(model="llama4")
-        response = llm.invoke("Hi")
-        print(f"✓ Ollama: 연결 성공")
-    except Exception as e:
-        print(f"✗ Ollama: {e}")
+Use the following format:
 
-    # 웹 검색
-    try:
-        from duckduckgo_search import DDGS
-        print(f"✓ DuckDuckGo Search: 설치됨")
-    except ImportError:
-        print("✗ DuckDuckGo: pip install duckduckgo-search")
+Question: the input question you must answer
+Thought: you should always think about what to do
+Action: the action to take, should be one of [{tool_names}]
+Action Input: the input to the action
+Observation: the result of the action
+... (this Thought/Action/Action Input/Observation can repeat N times)
+Thought: I now know the final answer
+Final Answer: the final answer to the original input question
 
-    # ChromaDB
-    try:
-        import chromadb
-        print(f"✓ ChromaDB: {chromadb.__version__}")
-    except ImportError:
-        print("✗ ChromaDB 설치 필요")
+Begin!
 
-    print("\n=== 확인 완료 ===")
+Question: {input}
+Thought: {agent_scratchpad}"""
 
-
-if __name__ == "__main__":
-    check_environment()
+prompt = PromptTemplate.from_template(REACT_PROMPT)

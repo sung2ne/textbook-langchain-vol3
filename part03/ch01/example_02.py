@@ -1,6 +1,4 @@
 import re
-from langchain.agents import AgentExecutor, create_react_agent
-from langchain.prompts import PromptTemplate
 
 
 class PlanAndExecuteAgent:
@@ -24,7 +22,12 @@ class PlanAndExecuteAgent:
 
 질문: {question}
 
-계획 (1-5단계):"""
+계획을 다음 형식으로 작성하세요 (1-5단계):
+1. [도구명] 설명
+2. [도구명] 설명
+도구가 필요 없는 단계는 [생각]으로 표시하세요.
+
+계획:"""
 
         response = self.llm.invoke(prompt)
         lines = [l.strip() for l in response.split("\n") if l.strip() and l.strip()[0].isdigit()]

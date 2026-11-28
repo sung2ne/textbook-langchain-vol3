@@ -1,7 +1,8 @@
-from langchain.tools import tool
-from langchain.agents import create_react_agent, AgentExecutor
-from langchain.prompts import PromptTemplate
-from langchain.memory import ConversationBufferMemory
+from langchain_ollama import ChatOllama
+from langchain_core.tools import tool
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_classic.memory import ConversationBufferMemory
 
 
 @tool
@@ -22,7 +23,7 @@ def calculator(expression: str) -> str:
 def create_agent_with_memory():
     """메모리가 있는 에이전트"""
 
-    llm = OllamaLLM(model="llama4")
+    llm = ChatOllama(model="llama3.2", temperature=0)
     tools = [search, calculator]
 
     memory = ConversationBufferMemory(
@@ -30,30 +31,15 @@ def create_agent_with_memory():
         return_messages=True
     )
 
-    PROMPT = """You are a helpful assistant with memory.
+    # chat_history 자리에 메모리의 이전 대화 메시지가 들어간다
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "You are a helpful assistant with memory. Use the available tools when needed. Respond in Korean."),
+        ("placeholder", "{chat_history}"),
+        ("human", "{input}"),
+        ("placeholder", "{agent_scratchpad}"),
+    ])
 
-Previous conversation:
-{chat_history}
-
-Available tools:
-{tools}
-
-Format:
-Question: the question
-Thought: your thinking
-Action: tool name from [{tool_names}]
-Action Input: input
-Observation: result
-... (repeat)
-Thought: I have the answer
-Final Answer: answer in Korean
-
-Question: {input}
-Thought: {agent_scratchpad}"""
-
-    prompt = PromptTemplate.from_template(PROMPT)
-
-    agent = create_react_agent(llm, tools, prompt)
+    agent = create_tool_calling_agent(llm, tools, prompt)
     executor = AgentExecutor(
         agent=agent,
         tools=tools,

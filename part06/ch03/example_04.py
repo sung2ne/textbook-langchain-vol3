@@ -56,7 +56,7 @@ def synthesize(state: ExpertPanelState) -> dict:
 
 graph = StateGraph(ExpertPanelState)
 
-# 병렬로 의견 수렴
+# 전문가 의견 수렴
 graph.add_node("tech", tech_expert)
 graph.add_node("business", business_expert)
 graph.add_node("ux", ux_expert)
