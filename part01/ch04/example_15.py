@@ -1,8 +1,8 @@
-from langchain_ollama import OllamaLLM
-from langchain.agents import create_react_agent, AgentExecutor
-from langchain.tools import tool
-from langchain.prompts import PromptTemplate
-from langchain.callbacks.base import BaseCallbackHandler
+from langchain_ollama import ChatOllama
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.tools import tool
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.callbacks import BaseCallbackHandler
 import time
 import json
 
@@ -29,8 +29,8 @@ class DebugCallbackHandler(BaseCallbackHandler):
         })
 
     def save_log(self, filename: str):
-        with open(filename, "w") as f:
-            json.dump(self.log, f, indent=2)
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(self.log, f, ensure_ascii=False, indent=2)
 
 
 @tool
@@ -41,13 +41,16 @@ def debug_search(query: str) -> str:
 
 
 # 에이전트 설정
-llm = OllamaLLM(model="llama4")
+llm = ChatOllama(model="llama3.2", temperature=0)
 tools = [debug_search]
 
-PROMPT = """..."""  # 프롬프트
-prompt = PromptTemplate.from_template(PROMPT)
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are a helpful assistant. Use the tools when needed. Answer in Korean."),
+    ("human", "{input}"),
+    ("placeholder", "{agent_scratchpad}"),
+])
 
-agent = create_react_agent(llm, tools, prompt)
+agent = create_tool_calling_agent(llm, tools, prompt)
 
 debug_callback = DebugCallbackHandler()
 
@@ -55,14 +58,16 @@ executor = AgentExecutor(
     agent=agent,
     tools=tools,
     verbose=True,
-    callbacks=[debug_callback],
     max_iterations=3,
     handle_parsing_errors=True,
     return_intermediate_steps=True
 )
 
-# 실행
-result = executor.invoke({"input": "파이썬 검색해줘"})
+# 실행 (콜백은 config로 넘겨야 도구 이벤트까지 받음)
+result = executor.invoke(
+    {"input": "파이썬 검색해줘"},
+    config={"callbacks": [debug_callback]}
+)
 
 # 로그 저장
 debug_callback.save_log("agent_debug.json")

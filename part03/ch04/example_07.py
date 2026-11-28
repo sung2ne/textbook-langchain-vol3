@@ -1,3 +1,6 @@
+from typing import List
+
+
 class OutputFormatter:
     """출력 포맷 변환기"""
 

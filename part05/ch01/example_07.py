@@ -9,7 +9,8 @@ class ConversationState(TypedDict):
 
 
 def handle_message(state: ConversationState) -> dict:
-    return {"message_count": state["message_count"] + 1}
+    # 첫 실행에는 message_count가 없으므로 0에서 시작
+    return {"message_count": state.get("message_count", 0) + 1}
 
 
 graph = StateGraph(ConversationState)
@@ -26,9 +27,9 @@ users = ["user_1", "user_2", "user_3"]
 for user in users:
     config = {"configurable": {"thread_id": f"thread-{user}"}}
 
-    # 각 사용자별 3번 실행
+    # 각 사용자별 3번 실행 (카운트는 스레드의 체크포인트에 쌓인다)
     for _ in range(3):
-        app.invoke({"user_id": user, "message_count": 0}, config)
+        app.invoke({"user_id": user}, config)
 
     state = app.get_state(config)
     print(f"{user}: {state.values['message_count']} 메시지")

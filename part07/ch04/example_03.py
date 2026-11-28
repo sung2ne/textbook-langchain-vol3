@@ -28,3 +28,14 @@ def generate_score_visualization(score: float) -> str:
 ## 전체 점수
 
 {color} **{score:.1f}/10** ({grade})
+
+```
+{bar} {score:.1f}
+```
+
+"""
+
+
+# 사용 예시
+print(generate_score_visualization(8.5))
+print(generate_score_visualization(5.5))
