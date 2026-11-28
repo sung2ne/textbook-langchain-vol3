@@ -11,6 +11,11 @@ class PipelineState(TypedDict):
     error: Optional[str]
 
 
+# 서브그래프 입력 스키마: 부모의 단계 기록(stages_completed)은 물려받지 않는다
+class StageInput(TypedDict):
+    input_text: str
+
+
 # 전처리 서브그래프
 def create_preprocessing_subgraph():
     def clean(state: PipelineState) -> dict:
@@ -21,7 +26,7 @@ def create_preprocessing_subgraph():
         normalized = " ".join(state["input_text"].split())
         return {"input_text": normalized, "stages_completed": ["normalize"]}
 
-    sg = StateGraph(PipelineState)
+    sg = StateGraph(PipelineState, input_schema=StageInput)
     sg.add_node("clean", clean)
     sg.add_node("normalize", normalize)
 
@@ -39,7 +44,7 @@ def create_analysis_subgraph():
         analysis = f"단어 {len(text.split())}개, 글자 {len(text)}개"
         return {"result": analysis, "stages_completed": ["analyze"]}
 
-    sg = StateGraph(PipelineState)
+    sg = StateGraph(PipelineState, input_schema=StageInput)
     sg.add_node("analyze", analyze)
     sg.set_entry_point("analyze")
     sg.add_edge("analyze", END)
@@ -53,7 +58,7 @@ def create_validation_subgraph():
             return {"error": "입력이 너무 짧습니다", "stages_completed": ["validate_fail"]}
         return {"stages_completed": ["validate_pass"]}
 
-    sg = StateGraph(PipelineState)
+    sg = StateGraph(PipelineState, input_schema=StageInput)
     sg.add_node("validate", validate)
     sg.set_entry_point("validate")
     sg.add_edge("validate", END)

@@ -1,5 +1,5 @@
 from langchain_ollama import OllamaLLM
-from langchain.tools import tool
+from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import json
@@ -35,7 +35,7 @@ class StructuredAnalysisAgent:
 
 JSON 결과:"""
 
-        response = self.llm.invoke(prompt).strip()
+        response = self.llm.invoke(prompt, format=schema).strip()
 
         # JSON 추출
         try:
@@ -55,7 +55,7 @@ JSON 결과:"""
 
 
 # 사용
-llm = OllamaLLM(model="llama4")
+llm = OllamaLLM(model="llama3.2")
 agent = StructuredAnalysisAgent(llm)
 
 text = """

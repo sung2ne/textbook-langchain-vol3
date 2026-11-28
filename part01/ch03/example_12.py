@@ -5,6 +5,7 @@ from langchain_community.tools import (
     ArxivQueryRun,
     PubmedQueryRun,
 )
+from langchain_community.utilities import WikipediaAPIWrapper
 
 # 각 도구의 특성
 print(DuckDuckGoSearchRun().description)
