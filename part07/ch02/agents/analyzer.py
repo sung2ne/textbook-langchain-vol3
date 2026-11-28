@@ -1,6 +1,7 @@
+import os
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, List, Dict, Any, Annotated
 from operator import add
 
@@ -141,8 +142,8 @@ def check_style(code: str) -> List[Dict[str, Any]]:
 class CodeAnalyzerAgent:
     """코드 분석 에이전트"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
         self.tools = [parse_python_code, calculate_metrics, check_style]
 
         self.prompt = ChatPromptTemplate.from_messages([
@@ -154,4 +155,49 @@ class CodeAnalyzerAgent:
 4. 개선 제안
 
 분석 결과를 구조화된 형식으로 제공하세요."""),
-            ("human", "다음 코드를 분석해주세요:\n\n
+            ("human", "다음 코드를 분석해주세요:\n\n```{language}\n{code}\n```")
+        ])
+
+    def analyze(self, state: AnalysisState) -> Dict:
+        """코드 분석 수행"""
+        code = state["code"]
+        language = state["language"]
+
+        results = []
+
+        # 구조 분석
+        if language == "python":
+            structure = parse_python_code.invoke({"code": code})
+            results.append({
+                "category": "structure",
+                "findings": structure,
+                "agent": "analyzer"
+            })
+
+        # 메트릭 계산
+        metrics = calculate_metrics.invoke({"code": code})
+        results.append({
+            "category": "metrics",
+            "findings": metrics,
+            "agent": "analyzer"
+        })
+
+        # 스타일 검사
+        style_issues = check_style.invoke({"code": code})
+        results.append({
+            "category": "style",
+            "findings": style_issues,
+            "agent": "analyzer"
+        })
+
+        # LLM 종합 분석
+        chain = self.prompt | self.llm
+        llm_analysis = chain.invoke({"code": code, "language": language})
+
+        results.append({
+            "category": "llm_analysis",
+            "findings": llm_analysis.content,
+            "agent": "analyzer"
+        })
+
+        return {"analysis_results": results}

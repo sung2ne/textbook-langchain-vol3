@@ -1,6 +1,7 @@
+import os
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, List, Dict, Any, Annotated
 from operator import add
 import re
@@ -27,7 +28,7 @@ SECURITY_PATTERNS = {
             (r"password\s*=\s*['\"]", "하드코딩된 비밀번호"),
             (r"secret\s*=\s*['\"]", "하드코딩된 시크릿"),
             (r"api_key\s*=\s*['\"]", "하드코딩된 API 키"),
-            (r"input\s*\(", "사용자 입력 - 검증 필요"),
+            (r"\binput\s*\(", "사용자 입력 - 검증 필요"),
             (r"\.format\s*\(.*\)", "format() - SQL 인젝션 가능성"),
             (r"f['\"].*\{", "f-string - 인젝션 가능성"),
         ],
@@ -74,10 +75,10 @@ def check_input_validation(code: str) -> List[Dict[str, Any]]:
 
     for i, line in enumerate(lines, 1):
         for func in input_functions:
-            if func in line:
-                # 주변 5줄 내에 검증 로직이 있는지 확인
+            if re.search(r"\b" + re.escape(func), line):
+                # 주변 5줄(앞뒤 2줄) 안에 검증 로직이 있는지 확인
                 context_start = max(0, i - 3)
-                context_end = min(len(lines), i + 3)
+                context_end = min(len(lines), i + 2)
                 context = " ".join(lines[context_start:context_end])
 
                 has_validation = any(kw in context.lower() for kw in validation_keywords)
@@ -101,13 +102,13 @@ def check_sensitive_data(code: str) -> List[Dict[str, Any]]:
     sensitive_patterns = [
         (r"[A-Za-z0-9+/]{40,}", "Base64 인코딩된 데이터 가능성"),
         (r"[a-f0-9]{32,}", "해시 또는 토큰 가능성"),
-        (r"\d{3}-\d{2}-\d{4}", "주민등록번호 형식"),
+        (r"\d{6}-\d{7}", "주민등록번호 형식"),
         (r"\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}", "신용카드 번호 형식"),
         (r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", "이메일 주소"),
     ]
 
     for i, line in enumerate(lines, 1):
-        # 주석이나 문자열 내부가 아닌지 확인
+        # 주석 줄은 건너뛴다
         if not line.strip().startswith("#"):
             for pattern, message in sensitive_patterns:
                 if re.search(pattern, line):
@@ -124,8 +125,8 @@ def check_sensitive_data(code: str) -> List[Dict[str, Any]]:
 class SecurityAgent:
     """보안 분석 에이전트"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
         self.tools = [scan_security_patterns, check_input_validation, check_sensitive_data]
 
         self.prompt = ChatPromptTemplate.from_messages([
@@ -137,4 +138,51 @@ class SecurityAgent:
 4. 안전하지 않은 라이브러리 사용
 
 각 문제에 대해 심각도(high/medium/low)와 해결 방법을 제시하세요."""),
-            ("human", "다음 코드의 보안을 분석해주세요:\n\n
+            ("human", "다음 코드의 보안을 분석해주세요:\n\n```{language}\n{code}\n```")
+        ])
+
+    def analyze(self, state: SecurityState) -> Dict:
+        """보안 분석 수행"""
+        code = state["code"]
+        language = state["language"]
+
+        results = []
+
+        # 패턴 스캔
+        pattern_results = scan_security_patterns.invoke({"code": code, "language": language})
+        if pattern_results:
+            results.append({
+                "category": "pattern_scan",
+                "findings": pattern_results,
+                "agent": "security"
+            })
+
+        # 입력 검증 확인
+        input_issues = check_input_validation.invoke({"code": code})
+        if input_issues:
+            results.append({
+                "category": "input_validation",
+                "findings": input_issues,
+                "agent": "security"
+            })
+
+        # 민감 데이터 확인
+        sensitive_issues = check_sensitive_data.invoke({"code": code})
+        if sensitive_issues:
+            results.append({
+                "category": "sensitive_data",
+                "findings": sensitive_issues,
+                "agent": "security"
+            })
+
+        # LLM 보안 분석
+        chain = self.prompt | self.llm
+        llm_analysis = chain.invoke({"code": code, "language": language})
+
+        results.append({
+            "category": "llm_security_analysis",
+            "findings": llm_analysis.content,
+            "agent": "security"
+        })
+
+        return {"security_results": results}

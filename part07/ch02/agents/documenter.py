@@ -1,6 +1,7 @@
+import os
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, Dict, Any, List
 import ast
 
@@ -65,7 +66,7 @@ def extract_signatures(code: str) -> List[Dict[str, Any]]:
 
 
 @tool
-def generate_function_doc(name: str, args: List[Dict], return_type: str, description: str = "") -> str:
+def generate_function_doc(name: str, params: List[Dict], return_type: str, description: str = "") -> str:
     """함수 문서를 생성합니다."""
     doc_lines = ['"""']
 
@@ -74,9 +75,9 @@ def generate_function_doc(name: str, args: List[Dict], return_type: str, descrip
     doc_lines.append("")
 
     # Args
-    if args:
+    if params:
         doc_lines.append("Args:")
-        for arg in args:
+        for arg in params:
             type_hint = f" ({arg['type']})" if arg.get('type') else ""
             doc_lines.append(f"    {arg['name']}{type_hint}: 설명을 추가하세요.")
         doc_lines.append("")
@@ -127,8 +128,8 @@ def generate_class_doc(name: str, methods: List[str], description: str = "") -> 
 class DocumenterAgent:
     """문서화 에이전트"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0.3)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
         self.tools = [extract_signatures, generate_function_doc, generate_class_doc]
 
         self.prompt = ChatPromptTemplate.from_messages([
@@ -140,4 +141,43 @@ class DocumenterAgent:
 4. 주의사항
 
 명확하고 간결한 문서를 작성하세요."""),
-            ("human", "다음 코드에 대한 문서를 작성해주세요:\n\n
+            ("human", "다음 코드에 대한 문서를 작성해주세요:\n\n```{language}\n{code}\n```")
+        ])
+
+    def generate(self, state: DocumentationState) -> Dict:
+        """문서 생성"""
+        code = state["code"]
+        language = state["language"]
+
+        documentation = {}
+
+        # 시그니처 추출
+        signatures = extract_signatures.invoke({"code": code})
+
+        # 각 요소에 대한 문서 생성
+        for sig in signatures:
+            if sig["type"] == "function":
+                doc = generate_function_doc.invoke({
+                    "name": sig["name"],
+                    "params": sig["args"],
+                    "return_type": sig["return_type"],
+                    "description": ""
+                })
+                documentation[sig["name"]] = doc
+
+            elif sig["type"] == "class":
+                doc = generate_class_doc.invoke({
+                    "name": sig["name"],
+                    "methods": sig["methods"],
+                    "description": ""
+                })
+                documentation[sig["name"]] = doc
+
+        # LLM 종합 문서 생성
+        chain = self.prompt | self.llm
+        overview = chain.invoke({"code": code, "language": language})
+
+        documentation["_overview"] = overview.content
+        documentation["_signatures"] = signatures
+
+        return {"documentation": documentation}

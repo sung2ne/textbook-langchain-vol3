@@ -1,5 +1,6 @@
+import os
 import requests
-from langchain.tools import BaseTool
+from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 from typing import Type
 
@@ -25,7 +26,7 @@ class GitHubSearchTool(BaseTool):
         self.token = token
 
     def _get_headers(self):
-        headers = {"Accept": "application/vnd.github.v3+json"}
+        headers = {"Accept": "application/vnd.github+json"}  # GitHub REST 문서의 권장 값
         if self.token:
             headers["Authorization"] = f"token {self.token}"
         return headers
@@ -57,7 +58,8 @@ class GitHubSearchTool(BaseTool):
             for repo in items:
                 name = repo["full_name"]
                 stars = repo["stargazers_count"]
-                desc = repo.get("description", "설명 없음")[:50]
+                # 설명이 없는 저장소는 description이 null(None)로 온다
+                desc = (repo.get("description") or "설명 없음")[:50]
                 results.append(f"⭐ {stars} - {name}\n   {desc}")
 
             return "\n".join(results)

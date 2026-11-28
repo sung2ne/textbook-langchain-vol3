@@ -1,5 +1,5 @@
 from langchain_ollama import OllamaLLM
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 
 def create_plan(question: str, tools: list, llm) -> list:
@@ -41,7 +41,7 @@ def create_plan(question: str, tools: list, llm) -> list:
 
 
 # 테스트
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 
 @tool
@@ -53,10 +53,13 @@ def search(query: str) -> str:
 @tool
 def calculator(expr: str) -> str:
     """수학 계산을 수행합니다."""
-    return str(eval(expr))
+    try:
+        return str(eval(expr))
+    except Exception as e:
+        return f"계산 오류: {e}"
 
 
-llm = OllamaLLM(model="llama4")
+llm = OllamaLLM(model="llama3.2")
 tools = [search, calculator]
 
 plan = create_plan("서울의 현재 인구와 면적으로 인구밀도를 계산해줘", tools, llm)

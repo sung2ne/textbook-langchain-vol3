@@ -1,3 +1,12 @@
+from dotenv import load_dotenv
+
+load_dotenv()  # .env의 OPENAI_API_KEY·OPENAI_MODEL을 에이전트 import 전에 읽는다
+
+from agents.analyzer import CodeAnalyzerAgent, AnalysisState
+from agents.security import SecurityAgent, SecurityState
+from agents.documenter import DocumenterAgent, DocumentationState
+
+
 def test_analyzer():
     """분석 에이전트 테스트"""
     code = '''
