@@ -1,6 +1,7 @@
 # 보안을 위해 제한된 환경에서만 사용
 # 프로덕션에서는 샌드박스 필요
 
+from langchain_core.tools import tool
 from langchain_experimental.tools import PythonREPLTool
 
 python_repl = PythonREPLTool()
