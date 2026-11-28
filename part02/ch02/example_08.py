@@ -1,8 +1,9 @@
+import os
 import requests
 import hashlib
 import json
 from functools import lru_cache
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 
 # 메모리 캐시

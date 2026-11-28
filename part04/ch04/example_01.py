@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph, END
 from langchain_ollama import OllamaLLM
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, List, Annotated, Literal
 from operator import add
 import re
@@ -34,8 +34,8 @@ tools = [search, calculator]
 tool_map = {t.name: t for t in tools}
 
 
-# LLM
-llm = OllamaLLM(model="llama4")
+# LLM: Observation 줄을 쓰기 전에 생성을 멈춘다
+llm = OllamaLLM(model="llama3.2", stop=["\nObservation"])
 
 
 def create_prompt(state: AgentState) -> str:

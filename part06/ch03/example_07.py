@@ -32,18 +32,22 @@ def facilitator(state: CollaborationState) -> dict:
     """퍼실리테이터: 회의 진행"""
     phase = state["phase"]
     iteration = state["iteration"]
+    max_iterations = state["max_iterations"]
 
     if phase == "ideation":
-        if iteration >= 2:
+        if iteration >= max_iterations:
             return {
                 "phase": "discussion",
                 "iteration": 0,
+                "current_speaker": 0,
                 "decisions": ["[퍼실리테이터] 아이디어 수집 완료, 토론 시작"]
             }
     elif phase == "discussion":
-        if iteration >= 2:
+        if iteration >= max_iterations:
             return {
                 "phase": "decision",
+                "iteration": 0,
+                "current_speaker": 0,
                 "decisions": ["[퍼실리테이터] 토론 완료, 의사결정 시작"]
             }
 
@@ -113,7 +117,8 @@ def route_phase(state: CollaborationState) -> str:
     if state["phase"] == "completed":
         return "end"
 
-    if state["phase"] == "decision":
+    # 투표가 한 바퀴 돌면 의사결정으로
+    if state["phase"] == "decision" and state["iteration"] >= state["max_iterations"]:
         return "decide"
 
     members = state["team_members"]
@@ -178,7 +183,7 @@ result = app.invoke({
     "project_name": "AI 고객 서비스 플랫폼",
     "objective": "고객 만족도 20% 향상",
     "team_members": ["기술", "디자인", "비즈니스"],
-    "current_speaker": 0,
+    "current_speaker": -1,  # 첫 진행에서 0번 팀원부터
     "contributions": {},
     "feedback_queue": [],
     "decisions": [],
