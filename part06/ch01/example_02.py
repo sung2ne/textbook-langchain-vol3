@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph, END
-from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 from typing import TypedDict, List, Annotated, Literal
 from operator import add
@@ -12,8 +12,13 @@ class State(TypedDict):
     worker_result: str
 
 
+# 슈퍼바이저가 고를 수 있는 값을 스키마로 정한다
+class Route(TypedDict):
+    worker: Literal["researcher", "coder", "analyst", "writer"]
+
+
 # LLM 설정
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+llm = ChatOllama(model="llama3.2", temperature=0)
 
 # 슈퍼바이저 프롬프트
 supervisor_prompt = ChatPromptTemplate.from_messages([
@@ -33,9 +38,9 @@ supervisor_prompt = ChatPromptTemplate.from_messages([
 
 def supervisor_node(state: State) -> dict:
     """LLM으로 워커 선택"""
-    chain = supervisor_prompt | llm
+    chain = supervisor_prompt | llm.with_structured_output(Route)
     result = chain.invoke({"task": state["task"]})
-    worker = result.content.strip().lower()
+    worker = result["worker"]
 
     # 유효성 검사
     valid_workers = ["researcher", "coder", "analyst", "writer"]
@@ -90,3 +95,8 @@ for worker in ["researcher", "coder", "analyst", "writer"]:
     graph.add_edge(worker, END)
 
 app = graph.compile()
+
+# 테스트
+for task in ["Python 정렬 알고리즘 코드 작성", "지난달 매출 데이터 통계 분석", "프로젝트 README 작성"]:
+    result = app.invoke({"task": task, "selected_worker": "", "context": "", "worker_result": ""})
+    print(f"{result['selected_worker']}: {result['worker_result']}")

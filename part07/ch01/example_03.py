@@ -6,7 +6,7 @@ def create_review_workflow():
 
     graph = StateGraph(ReviewState)
 
-    # 노드 추가 (다음 장에서 구현)
+    # 노드 추가 (노드 함수는 아직 없다. 아래 설명 참고)
     graph.add_node("coordinator", coordinator_node)
     graph.add_node("analyzer", analyzer_node)
     graph.add_node("security", security_node)
@@ -43,6 +43,6 @@ def create_review_workflow():
 
 def check_human_review(state: ReviewState) -> str:
     """휴먼 리뷰 필요 여부"""
-    if state["requires_human_review"]:
+    if state.get("requires_human_review", False):
         return "human"
     return "auto"

@@ -32,7 +32,8 @@ state = app.get_state(config)
 print(f"현재 상태: {state.values}")
 
 # 두 번째 실행 (이전 상태에서 계속)
-app.invoke({"count": state.values["count"], "history": state.values["history"]}, config)
+# history는 체크포인트에 이미 저장되어 있으므로 다시 넘기지 않는다
+app.invoke({"count": state.values["count"]}, config)
 
 # 상태 다시 조회
 state = app.get_state(config)

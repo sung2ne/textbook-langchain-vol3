@@ -1,6 +1,3 @@
-from IPython.display import Image, display
-
-
 def visualize_workflow():
     """워크플로우 시각화"""
 

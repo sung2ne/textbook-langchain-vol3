@@ -47,10 +47,12 @@ class StructuredLogger:
         self.logger = logging.getLogger(component)
         self.logger.setLevel(getattr(logging, level.value))
 
-        # JSON 포맷터
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter('%(message)s'))
-        self.logger.addHandler(handler)
+        # JSON 포맷터 (같은 이름으로 다시 만들어도 핸들러는 하나만)
+        if not self.logger.handlers:
+            handler = logging.StreamHandler()
+            handler.setFormatter(logging.Formatter('%(message)s'))
+            self.logger.addHandler(handler)
+        self.logger.propagate = False  # 루트 로거로 넘겨 두 번 찍히지 않게
 
     def set_context(self, trace_id: str = None, span_id: str = None):
         """컨텍스트 설정"""
@@ -77,7 +79,7 @@ class StructuredLogger:
             user_id=user_id,
             metadata=metadata,
             error=str(error) if error else None,
-            stack_trace=traceback.format_exc() if error else None
+            stack_trace="".join(traceback.format_exception(error)) if error else None
         )
 
         log_method = getattr(self.logger, level.value.lower())

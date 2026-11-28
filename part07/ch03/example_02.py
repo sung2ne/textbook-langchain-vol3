@@ -1,3 +1,5 @@
+import os
+from typing import Dict
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -5,8 +7,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 class CoordinatorNode:
     """작업을 분배하고 조율하는 노드"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
 
     def __call__(self, state: ReviewState) -> Dict:
         """작업 초기화 및 분배"""

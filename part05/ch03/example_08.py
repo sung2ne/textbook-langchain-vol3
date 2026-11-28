@@ -1,12 +1,11 @@
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
-from typing import TypedDict, Optional, List, Annotated, Literal
-from operator import add
+from typing import TypedDict, Optional, List, Literal
 
 
 class State(TypedDict):
     content: str
-    revision_requests: Annotated[List[str], add]
+    revision_requests: List[str]  # 리듀서 없음: 새 값이 덮어쓴다
     revision_count: int
     status: str  # draft, review, approved
     final_content: Optional[str]
@@ -31,7 +30,7 @@ def apply_revisions(state: State) -> dict:
     return {
         "content": updated,
         "revision_count": state["revision_count"] + 1,
-        "revision_requests": [],  # 리셋 (Annotated라 주의)
+        "revision_requests": [],  # 비운다 (add 리듀서였다면 비워지지 않는다)
         "status": "review"
     }
 
