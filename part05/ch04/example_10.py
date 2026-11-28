@@ -101,6 +101,10 @@ def handle_error(state: WorkflowState) -> dict:
 
 
 def route_stage(state: WorkflowState) -> str:
+    # 검증 실패는 재시도하지 않음
+    if state["stage"] == "failed":
+        return "failed"
+
     # 에러 체크
     if state.get("error"):
         if state["attempts"] < state["max_attempts"]:

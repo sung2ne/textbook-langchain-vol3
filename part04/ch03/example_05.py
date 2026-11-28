@@ -8,9 +8,9 @@ class ParallelState(TypedDict):
     analysis_results: Annotated[List[str], add]
 
 
-def start_analysis(state: ParallelState) -> ParallelState:
+def start_analysis(state: ParallelState) -> dict:
     """분석 시작"""
-    return state
+    return {}  # 바꿀 필드가 없으면 빈 dict를 돌려준다
 
 
 def sentiment_analysis(state: ParallelState) -> dict:
@@ -28,9 +28,11 @@ def summary_generation(state: ParallelState) -> dict:
     return {"analysis_results": ["summary: 텍스트 분석"]}
 
 
-def merge_results(state: ParallelState) -> ParallelState:
+def merge_results(state: ParallelState) -> dict:
     """결과 병합"""
-    return state
+    # 세 결과는 리듀서(add)가 이미 합쳐 두었다.
+    # 여기서 return state 를 하면 리스트가 한 번 더 더해져 6개가 된다.
+    return {}
 
 
 # 그래프
@@ -63,3 +65,4 @@ result = app.invoke({
     "analysis_results": []
 })
 print(result["analysis_results"])
+# ['keywords: AI, NLP', 'sentiment: positive', 'summary: 텍스트 분석']
