@@ -1,13 +1,12 @@
-# test_agent.py
-from langchain_ollama import OllamaLLM
-from langchain.agents import create_react_agent, AgentExecutor
-from langchain.tools import Tool
-from langchain import hub
+from langchain_ollama import ChatOllama
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.tools import Tool
+from langchain_core.prompts import ChatPromptTemplate
 
 
 def main():
-    # LLM
-    llm = OllamaLLM(model="llama4")
+    # LLM (도구 호출을 지원하는 챗 모델)
+    llm = ChatOllama(model="llama3.2", temperature=0)
 
     # 간단한 도구
     def echo(text: str) -> str:
@@ -22,11 +21,15 @@ def main():
         )
     ]
 
-    # 프롬프트 (LangChain Hub에서)
-    prompt = hub.pull("hwchase17/react")
+    # 프롬프트
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "You are a helpful assistant. Use the tools when needed. Answer in Korean."),
+        ("human", "{input}"),
+        ("placeholder", "{agent_scratchpad}"),
+    ])
 
     # 에이전트
-    agent = create_react_agent(llm, tools, prompt)
+    agent = create_tool_calling_agent(llm, tools, prompt)
     executor = AgentExecutor(
         agent=agent,
         tools=tools,
