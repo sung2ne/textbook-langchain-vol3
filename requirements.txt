@@ -1,13 +1,44 @@
-langchain>=1.0.0
-langchain-community>=0.3.0
-langchain-ollama>=0.2.0
-langchain-openai>=0.2.0
-langchain-experimental>=0.3.0
-langgraph>=0.2.0
-chromadb>=0.4.0
-faiss-cpu>=1.7.0
-python-dotenv>=1.0.0
-streamlit>=1.40.0
-fastapi>=0.110.0
-uvicorn>=0.27.0
-requests>=2.31.0
+# LangChain (1·2권과 같은 판)
+langchain==1.5.2
+langchain-core==1.8.5
+langchain-community==0.4.2
+langchain-ollama==1.2.0
+
+# 구형 API 보관 패키지
+langchain-classic==1.1.0
+
+# 에이전트·LangGraph
+langgraph==1.2.24
+langgraph-checkpoint-sqlite==3.1.3
+langchain-experimental==0.4.2
+
+# 내장 도구 (PART 01)
+ddgs==9.16.1
+wikipedia==1.4.0
+numexpr==2.14.2
+mypy-extensions==1.2.0
+
+# 벡터 DB (2권 복습·PART 03)
+langchain-chroma==1.2.0
+chromadb==1.5.9
+
+# 도구 만들기 (PART 02~03)
+requests==2.34.2
+aiohttp==3.14.5
+sqlalchemy==2.1.9
+pyyaml==6.0.4
+pydantic==2.14.4
+
+# 프로젝트·프로덕션 (PART 07~09)
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.29.0
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+redis==8.2.0
+pytest==9.2.0
+pandas==3.1.1
+matplotlib==3.11.2
+
+# OpenAI 예제를 돌릴 때만 필요 (선택)
+langchain-openai==1.8.5
