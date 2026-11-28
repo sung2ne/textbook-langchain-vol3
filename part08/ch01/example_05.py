@@ -1,6 +1,7 @@
 import signal
 from contextlib import contextmanager
 import asyncio
+from typing import Any, Callable
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 
 
@@ -13,7 +14,7 @@ class TimeoutManager:
 
     @contextmanager
     def timeout(self, seconds: int = None):
-        """타임아웃 컨텍스트 매니저 (Unix 전용)"""
+        """타임아웃 컨텍스트 매니저 (Unix, 메인 스레드 전용)"""
         seconds = seconds or self.default_timeout
 
         def handler(signum, frame):

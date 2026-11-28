@@ -1,4 +1,7 @@
 # 도구 예시
+from langchain_core.tools import tool
+
+
 @tool
 def get_today_schedule() -> str:
     """오늘 일정을 조회합니다."""

@@ -1,116 +1,61 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from pydantic import BaseModel
-from typing import List, Optional
-import uuid
+class BlueGreenDeployment:
+    """블루-그린 배포 관리"""
 
-app = FastAPI(title="Code Review Agent API")
+    def __init__(self):
+        self.blue_version = None
+        self.green_version = None
+        self.active = "blue"
 
+    def deploy_new_version(self, version: str) -> str:
+        """새 버전 배포"""
 
-class CodeFile(BaseModel):
-    """코드 파일"""
-    filename: str
-    content: str
-    language: str
+        # 비활성 환경에 배포
+        inactive = "green" if self.active == "blue" else "blue"
 
+        if inactive == "blue":
+            self.blue_version = version
+        else:
+            self.green_version = version
 
-class ReviewRequest(BaseModel):
-    """리뷰 요청"""
-    files: List[CodeFile]
-    request: str = "코드 품질 및 보안 검토"
-    callback_url: Optional[str] = None
+        return inactive
 
+    def switch_traffic(self):
+        """트래픽 전환"""
 
-class ReviewResponse(BaseModel):
-    """리뷰 응답"""
-    job_id: str
-    status: str
-    report: Optional[str] = None
+        self.active = "green" if self.active == "blue" else "blue"
+        return self.active
 
+    def rollback(self):
+        """롤백"""
 
-# 작업 저장소 (실제로는 Redis 등 사용)
-jobs = {}
+        self.active = "blue" if self.active == "green" else "green"
+        return self.active
 
+    def get_active_version(self) -> str:
+        """활성 버전 조회"""
 
-@app.post("/reviews", response_model=ReviewResponse)
-async def create_review(
-    request: ReviewRequest,
-    background_tasks: BackgroundTasks
-):
-    """리뷰 작업 생성"""
-
-    job_id = str(uuid.uuid4())
-
-    jobs[job_id] = {
-        "status": "pending",
-        "report": None
-    }
-
-    # 백그라운드 작업으로 처리
-    background_tasks.add_task(
-        process_review,
-        job_id,
-        request
-    )
-
-    return ReviewResponse(
-        job_id=job_id,
-        status="pending"
-    )
+        if self.active == "blue":
+            return self.blue_version
+        return self.green_version
 
 
-@app.get("/reviews/{job_id}", response_model=ReviewResponse)
-async def get_review(job_id: str):
-    """리뷰 결과 조회"""
+# 배포 스크립트 예시
+def deploy_with_blue_green(new_version: str):
+    """블루-그린 배포 실행"""
 
-    if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="작업을 찾을 수 없습니다")
+    deployer = BlueGreenDeployment()
 
-    job = jobs[job_id]
+    # 1. 새 버전 배포
+    target_env = deployer.deploy_new_version(new_version)
+    print(f"새 버전 {new_version}을 {target_env}에 배포")
 
-    return ReviewResponse(
-        job_id=job_id,
-        status=job["status"],
-        report=job["report"]
-    )
+    # 2. 헬스체크
+    # health_ok = check_health(target_env)
 
-
-async def process_review(job_id: str, request: ReviewRequest):
-    """리뷰 처리"""
-
-    try:
-        jobs[job_id]["status"] = "processing"
-
-        # 에이전트 호출 (실제 구현)
-        # agent = CodeReviewAgent()
-        # report = agent.review_files(request.files, request.request)
-
-        # 시뮬레이션
-        import asyncio
-        await asyncio.sleep(2)
-        report = "# 코드 리뷰 보고서\n\n점수: 8.5/10"
-
-        jobs[job_id]["status"] = "completed"
-        jobs[job_id]["report"] = report
-
-        # 콜백 호출 (있는 경우)
-        if request.callback_url:
-            import httpx
-            async with httpx.AsyncClient() as client:
-                await client.post(
-                    request.callback_url,
-                    json={"job_id": job_id, "status": "completed", "report": report}
-                )
-
-    except Exception as e:
-        jobs[job_id]["status"] = "failed"
-        jobs[job_id]["error"] = str(e)
-
-
-# 헬스체크
-@app.get("/health")
-async def health_check():
-    """헬스체크"""
-    return {"status": "healthy"}
-
-
-# 실행: uvicorn main:app --host 0.0.0.0 --port 8000
+    # 3. 트래픽 전환
+    # if health_ok:
+    #     deployer.switch_traffic()
+    #     print(f"트래픽을 {target_env}로 전환")
+    # else:
+    #     # 아직 전환하지 않았으므로 트래픽은 지금 환경에 그대로 둔다
+    #     print("헬스체크 실패, 트래픽을 전환하지 않음")

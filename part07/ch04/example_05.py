@@ -1,8 +1,8 @@
 class ActionItemGenerator:
     """액션 아이템 생성기"""
 
-    def __init__(self, model_name: str = "gpt-4o-mini"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0)
+    def __init__(self, model_name: str = os.getenv("OPENAI_MODEL", "gpt-6-luna")):
+        self.llm = ChatOpenAI(model=model_name)
 
     def generate_action_items(self, findings: List[Dict]) -> List[Dict]:
         """발견 사항을 액션 아이템으로 변환"""

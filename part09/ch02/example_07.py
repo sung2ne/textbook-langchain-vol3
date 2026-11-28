@@ -1,3 +1,6 @@
+from typing import TypedDict, List, Dict, Optional
+
+
 class GameState(TypedDict):
     player: Dict  # 플레이어 정보
     location: str  # 현재 위치

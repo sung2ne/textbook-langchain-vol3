@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph, END
 from langchain_ollama import OllamaLLM
-from langchain.tools import tool
+from langchain_core.tools import tool
 from typing import TypedDict, List, Annotated, Literal
 from operator import add
 import re
@@ -43,7 +43,7 @@ def get_time() -> str:
 TOOLS = [web_search, math_calc, get_time]
 TOOL_MAP = {t.name: t for t in TOOLS}
 
-llm = OllamaLLM(model="llama4")
+llm = OllamaLLM(model="llama3.2", stop=["\nObservation"])
 
 
 def build_prompt(state: CompleteAgentState) -> str:
@@ -111,10 +111,16 @@ def tools(state: CompleteAgentState) -> CompleteAgentState:
 def extract(state: CompleteAgentState) -> CompleteAgentState:
     """답변 추출"""
     outcome = state["agent_outcome"]
-    if "Final Answer:" in outcome:
-        answer = outcome.split("Final Answer:")[-1].strip()
-    else:
+    # 표지는 대소문자를 가리지 않고 찾는다(final answer:처럼 소문자로 쓰기도 한다)
+    parts = re.split(r"final answer:", outcome, flags=re.IGNORECASE)
+    if len(parts) > 1:
+        answer = parts[-1].strip()
+    elif re.search(r"action\s*:", outcome, flags=re.IGNORECASE):
+        # 도구를 부르려던 채로 끝났다(반복 한도 등)
         answer = "답변을 생성할 수 없습니다."
+    else:
+        # 표지 없이 답만 쓴 경우는 그 글을 답으로 쓴다
+        answer = outcome.strip()
     return {"final_answer": answer}
 
 

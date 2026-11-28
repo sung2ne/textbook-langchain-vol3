@@ -1,7 +1,7 @@
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional, Dict
 from datetime import datetime
 
 

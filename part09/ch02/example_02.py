@@ -1,4 +1,7 @@
 # 도구 예시
+from langchain_core.tools import tool
+
+
 @tool
 def load_data(file_path: str) -> str:
     """데이터 파일을 로드합니다."""
@@ -21,4 +24,5 @@ def create_chart(data_path: str, chart_type: str, x: str, y: str) -> str:
         df.plot(kind="line", x=x, y=y)
 
     plt.savefig("chart.png")
+    plt.close()  # 그림을 닫지 않으면 호출할 때마다 메모리에 쌓인다
     return "chart.png에 저장됨"

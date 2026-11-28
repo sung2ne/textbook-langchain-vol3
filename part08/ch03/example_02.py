@@ -1,79 +1,117 @@
-from typing import List, Tuple
-import numpy as np
+import asyncio
+import time
+from concurrent.futures import Future
+from typing import List, Callable, Any, Optional
+from dataclasses import dataclass
+from queue import Queue, Empty
+import threading
 
 
-class SemanticCache:
-    """의미 기반 캐시"""
+@dataclass
+class BatchRequest:
+    """배치 요청"""
+    id: str
+    data: Any
+    future: Future  # 스레드 사이에서 써도 되는 concurrent.futures.Future
+
+
+class BatchProcessor:
+    """배치 처리기"""
 
     def __init__(
         self,
-        backend: CacheBackend,
-        embedding_func: callable,
-        similarity_threshold: float = 0.95
+        process_func: Callable,
+        batch_size: int = 10,
+        max_wait_time: float = 0.1
     ):
-        self.backend = backend
-        self.embedding_func = embedding_func
-        self.similarity_threshold = similarity_threshold
-        self.embeddings: List[Tuple[str, np.ndarray, str]] = []  # (key, embedding, response)
+        self.process_func = process_func
+        self.batch_size = batch_size
+        self.max_wait_time = max_wait_time
+        self.queue: Queue = Queue()
+        self.running = False
+        self._worker_thread: Optional[threading.Thread] = None
 
-    def _cosine_similarity(self, a: np.ndarray, b: np.ndarray) -> float:
-        """코사인 유사도 계산"""
-        return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+    def start(self):
+        """배치 처리 시작"""
+        self.running = True
+        self._worker_thread = threading.Thread(target=self._worker)
+        self._worker_thread.daemon = True
+        self._worker_thread.start()
 
-    def find_similar(self, query: str) -> Optional[str]:
-        """유사한 캐시 검색"""
+    def stop(self):
+        """배치 처리 중지"""
+        self.running = False
+        if self._worker_thread:
+            self._worker_thread.join()
 
-        if not self.embeddings:
-            return None
+    def _worker(self):
+        """배치 처리 워커"""
+        while self.running:
+            batch: List[BatchRequest] = []
+            start_time = time.time()
 
-        query_embedding = self.embedding_func(query)
+            # 배치 수집
+            while len(batch) < self.batch_size:
+                elapsed = time.time() - start_time
 
-        best_similarity = 0
-        best_response = None
+                if elapsed >= self.max_wait_time and batch:
+                    break
 
-        for key, embedding, response in self.embeddings:
-            similarity = self._cosine_similarity(query_embedding, embedding)
+                try:
+                    remaining_wait = max(0, self.max_wait_time - elapsed)
+                    request = self.queue.get(timeout=remaining_wait)
+                    batch.append(request)
+                except Empty:
+                    break
 
-            if similarity > best_similarity:
-                best_similarity = similarity
-                best_response = response
+            if batch:
+                self._process_batch(batch)
 
-        if best_similarity >= self.similarity_threshold:
-            return best_response
+    def _process_batch(self, batch: List[BatchRequest]):
+        """배치 처리"""
+        try:
+            # 배치로 처리
+            inputs = [req.data for req in batch]
+            results = self.process_func(inputs)
 
-        return None
+            # 결과 분배
+            for req, result in zip(batch, results):
+                req.future.set_result(result)
 
-    def add(self, query: str, response: str):
-        """캐시에 추가"""
-        embedding = self.embedding_func(query)
-        key = hashlib.sha256(query.encode()).hexdigest()
-        self.embeddings.append((key, embedding, response))
+        except Exception as e:
+            for req in batch:
+                req.future.set_exception(e)
 
-    def get_or_call(self, query: str, llm_func: callable) -> str:
-        """시맨틱 캐시 조회 또는 호출"""
+    async def submit(self, data: Any) -> Any:
+        """요청 제출"""
+        future: Future = Future()
 
-        # 유사한 캐시 검색
-        cached = self.find_similar(query)
-        if cached:
-            return cached
+        request = BatchRequest(
+            id=str(time.time()),
+            data=data,
+            future=future
+        )
 
-        # LLM 호출
-        result = llm_func(query)
+        self.queue.put(request)
 
-        # 캐시 추가
-        self.add(query, result)
-
-        return result
+        # 워커 스레드가 결과를 넣으면 이벤트 루프가 깨어나 이어서 실행한다
+        return await asyncio.wrap_future(future)
 
 
-# 사용 예시 (임베딩 함수 필요)
-# def get_embedding(text: str) -> np.ndarray:
-#     from langchain_openai import OpenAIEmbeddings
-#     embeddings = OpenAIEmbeddings()
-#     return np.array(embeddings.embed_query(text))
+# 배치 LLM 호출
+def batch_llm_call(prompts: List[str]) -> List[str]:
+    """배치 LLM 호출"""
+    # 실제로는 llm.batch(prompts)로 여러 입력을 한 번에 처리한다
+    return [f"응답: {p[:20]}" for p in prompts]
+
+
+# 사용 예시
+# batch_processor = BatchProcessor(batch_llm_call, batch_size=5, max_wait_time=0.5)
+# batch_processor.start()
 #
-# semantic_cache = SemanticCache(
-#     backend=InMemoryCache(),
-#     embedding_func=get_embedding,
-#     similarity_threshold=0.92
-# )
+# async def main():
+#     tasks = [batch_processor.submit(f"프롬프트 {i}") for i in range(20)]
+#     results = await asyncio.gather(*tasks)
+#     print(results)
+#
+# asyncio.run(main())

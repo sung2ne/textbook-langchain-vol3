@@ -1,3 +1,6 @@
+from typing import TypedDict, List
+
+
 class CustomerServiceState(TypedDict):
     conversation: List[dict]
     intent: str

@@ -26,15 +26,27 @@ def coder(state: SupervisorState) -> dict:
     return {"results": ["코드 작성 완료"]}
 
 
-# 그래프 구성
+def general(state: SupervisorState) -> dict:
+    """그 밖의 작업 담당"""
+    return {"results": ["일반 처리 완료"]}
+
+
+# 그래프 구성 (import는 위 LangGraph 블록을 이어 쓴다)
 graph = StateGraph(SupervisorState)
 graph.add_node("supervisor", supervisor)
 graph.add_node("researcher", researcher)
 graph.add_node("coder", coder)
+graph.add_node("general", general)
 
 graph.set_entry_point("supervisor")
 graph.add_conditional_edges(
     "supervisor",
     lambda s: s["current_worker"],
-    {"researcher": "researcher", "coder": "coder"}
+    {"researcher": "researcher", "coder": "coder", "general": "general"}
 )
+for worker in ["researcher", "coder", "general"]:
+    graph.add_edge(worker, END)
+
+app = graph.compile()
+result = app.invoke({"task": "자료 검색", "current_worker": "", "results": []})
+print(result["results"])  # ['연구 완료']
