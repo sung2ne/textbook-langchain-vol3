@@ -12,10 +12,10 @@ class AdaptiveRAG:
 
         # 3. 추가 검색 (에이전트적 판단)
         expanded_query = self.expand_query(question)
-        more_results = self.search(expanded_query)
+        results.extend(self.search(expanded_query))
 
         # 4. 웹 검색 (도구 사용)
-        if still_insufficient:
+        if not self.is_sufficient(results):
             web_results = self.web_search(question)
             results.extend(web_results)
 
